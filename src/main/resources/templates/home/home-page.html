@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stack Overflow Clone</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" th:href="@{/css/home.css}" />
+  </head>
+  <body>
+    <div th:replace="~{fragments/header :: mainHeader}"></div>
+    <div class="main-container">
+      <!-- Left Sidebar -->
+      <div
+        th:replace="~{fragments/sidebar :: mainSidebar(activeTab='home')}"
+      ></div>
+
+      <main class="content">
+        <div class="content-header">
+          <h1
+            class="page-title"
+            th:text="${searchQuery != null} ? 'Search Results' : 'Interesting posts for you'"
+          ></h1>
+
+          <div
+            th:if="${searchQuery != null}"
+            style="margin-bottom: 15px; color: #6a737c"
+          >
+            Results for
+            <span th:text="${searchQuery}" style="font-weight: bold"></span>
+          </div>
+
+          <a class="ask-btn" href="/post/askQuestion">Ask Question</a>
+        </div>
+
+        <div class="questions-list">
+          <div th:each="question : ${listOfQuestions}" class="question-item">
+            <div class="question-stats">
+              <div class="stat-box">
+                <span class="stat-number" th:text="${question.voteCount}"
+                  >0</span
+                >
+                votes
+              </div>
+              <div
+                class="stat-box"
+                th:classappend="${question.hasAcceptedAnswer} ? 'status-accepted'
+                         : (${question.answersCount > 0} ? 'status-answered' : '')"
+              >
+                <span class="stat-number" th:text="${question.answersCount}"
+                  >0</span
+                >
+                answers
+              </div>
+              <div class="stat-box">
+                <span class="stat-number" th:text="${question.viewCount}"
+                  >0</span
+                >
+                views
+              </div>
+            </div>
+            <div class="question-content">
+              <h3 class="question-title">
+                <a
+                  th:href="@{/post/view/{id}(id=${question.id})}"
+                  th:text="${question.title} + (${question.status == 'CLOSED'} ? ' [CLOSED]' : '')"
+                >
+                </a>
+              </h3>
+              <small
+                class="question-excerpt"
+                th:text="${question.excerpt.replaceAll('<[^>]*>', '')}"
+              ></small>
+              <div class="question-meta">
+                <div class="question-tags">
+                  <span
+                    class="tag"
+                    th:each="tagName : ${question.tags}"
+                    th:text="${tagName}"
+                  >
+                  </span>
+                </div>
+                <div class="question-user">
+                  <span class="user-time"> asked • </span>
+                  <span
+                    style="color: #0074cc"
+                    th:text="${question.author.name}"
+                  >
+                  </span>
+                </div>
+                <!--  save form  -->
+                <!-- save button (AJAX) -->
+                <div th:if="${#authorization.expression('isAuthenticated()')}">
+
+                  <button type="button"
+                          class="save-btn"
+                          th:classappend="${question.saved} ? 'saved' : ''"
+                          th:onclick="|toggleSaveHome(event, ${question.id}, this)|">
+
+                    <i class="fa-bookmark"
+                       th:classappend="${question.saved} ? 'fa-solid' : 'fa-regular'"></i>
+
+                    <span th:text="${question.saved} ? 'Saved' : 'Save'"></span>
+                  </button>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+      <aside class="right-sidebar">
+        <div class="widget">
+          <div class="widget-header">Hot Network Questions</div>
+          <div class="widget-content">
+            <div class="hot-network-item">
+              <div class="hot-network-icon"></div>
+              <div class="hot-network-title">
+                Why is my Python loop running slower after the first iteration?
+              </div>
+            </div>
+            <div class="hot-network-item">
+              <div class="hot-network-icon"></div>
+              <div class="hot-network-title">
+                How to center a div vertically and horizontally?
+              </div>
+            </div>
+            <div class="hot-network-item">
+              <div class="hot-network-icon"></div>
+              <div class="hot-network-title">
+                What's the difference between git pull and git fetch?
+              </div>
+            </div>
+            <div class="hot-network-item">
+              <div class="hot-network-icon"></div>
+              <div class="hot-network-title">
+                How to remove a commit from remote repository?
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="widget">
+          <div class="widget-header">Popular Tags</div>
+          <div class="widget-content">
+            <div class="tag-list">
+              <div class="tag-large">
+                javascript
+                <span class="tag-count">2.1M</span>
+              </div>
+              <div class="tag-large">
+                python
+                <span class="tag-count">1.8M</span>
+              </div>
+              <div class="tag-large">
+                java
+                <span class="tag-count">1.5M</span>
+              </div>
+              <div class="tag-large">
+                reactjs
+                <span class="tag-count">850k</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div th:replace="~{fragments/footer :: mainFooter}"></div>
+    <script>
+      document.querySelectorAll(".nav-link").forEach((link) => {
+        link.addEventListener("click", function () {
+          document
+            .querySelectorAll(".nav-link")
+            .forEach((l) => l.classList.remove("active"));
+          this.classList.add("active");
+        });
+      });
+
+      document.querySelectorAll(".sidebar-item").forEach((item) => {
+        item.addEventListener("click", function () {
+          document
+            .querySelectorAll(".sidebar-item")
+            .forEach((i) => i.classList.remove("active"));
+          this.classList.add("active");
+        });
+      });
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", function () {
+          document
+            .querySelectorAll(".filter-btn")
+            .forEach((b) => b.classList.remove("active"));
+          this.classList.add("active");
+        });
+      });
+    </script>
+  </body>
+</html>

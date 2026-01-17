@@ -1,0 +1,41 @@
+<aside class="sidebar" th:fragment="mainSidebar(activeTab)" xmlns:sec="http://www.w3.org/1999/xhtml">
+    <nav class="sidebar-nav">
+
+        <a class="sidebar-item"
+           th:classappend="${activeTab == 'home'} ? ' active'"
+           th:href="@{/}">
+            <span class="sidebar-icon"><i class="fas fa-home"></i></span>
+            Home
+        </a>
+
+        <a class="sidebar-item"
+           th:classappend="${activeTab == 'questions'} ? ' active'"
+           th:href="@{/questions}">
+            <span class="sidebar-icon"><i class="fas fa-list"></i></span>
+            Questions
+        </a>
+
+        <a class="sidebar-item"
+           th:classappend="${activeTab == 'tags'} ? ' active'"
+           th:href="@{/tags}">
+            <span class="sidebar-icon"><i class="fas fa-tag"></i></span>
+            Tags
+        </a>
+
+        <a class="sidebar-item"
+           th:classappend="${activeTab == 'users'} ? ' active'"
+           th:href="@{/users}">
+            <span class="sidebar-icon"><i class="fas fa-users"></i></span>
+            Users
+        </a>
+
+        <a class="sidebar-item"
+           th:classappend="${activeTab == 'saved'} ? ' active'"
+           th:href="@{/profile(tab='saved')}"
+           sec:authorize="isAuthenticated()">
+            <span class="sidebar-icon"><i class="fas fa-bookmark"></i></span>
+            Saved
+        </a>
+
+    </nav>
+</aside>

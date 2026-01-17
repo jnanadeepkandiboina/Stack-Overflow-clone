@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="Profile"></title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="page-wrapper">
+    <div class="container">
+        <!-- Sidebar -->
+        <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='users')}"></div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Profile Header -->
+            <div class="profile-header">
+                <div class="avatar"></div>
+                <div class="profile-info">
+                    <h1 th:text="${profile.user.name}">User Name</h1>
+                    <div class="profile-meta">
+                    <span>
+                      👤 Member since
+                      <span th:text="${#temporals.format(profile.user.createdAt, 'MMM yyyy')}">
+                        Jan 2026
+                      </span>
+                    </span>
+
+                        <span>
+                      🕒 Last seen
+                      <span th:text="${lastSeenLabel}">this week</span>
+                    </span>
+                    </div>
+                    <div class="tabs">
+                        <button class="tab active" onclick="showTab('profile', event)">Profile</button>
+                        <button class="tab" onclick="showTab('activity', event)">Activity</button>
+                        <button class="tab" onclick="showTab('saved', event)">Saves</button>
+                        <button class="tab">Settings</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Content -->
+            <div id="profileContent">
+                <!-- Stats -->
+                <div class="stats-section">
+                    <h3 class="stats-title">Stats</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.user.reputation}">1</div>
+                            <div class="stat-label">reputation</div>
+                        </div>
+
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.reached}">0</div>
+                            <div class="stat-label">reached</div>
+                        </div>
+
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.answers}">0</div>
+                            <div class="stat-label">answers</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.questions}">0</div>
+                            <div class="stat-label">questions</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="about-section">
+                    <h2>About</h2>
+                    <div class="about-content">
+                        Your about me section is currently blank. Would you like to add one? <a href="#" class="edit-link">Edit profile</a>
+                    </div>
+                </div>
+
+                <div class="badges-section">
+                    <h2>Badges</h2>
+                    <div class="badges-grid">
+                        <div class="badge-card">
+                            <div class="badge-icon gold">🏆</div>
+                            <div class="badge-text">
+                                You don't have a gold badge yet.
+                                Write an answer that scores 100 or more to earn your first.
+                            </div>
+                            <a class="btn" th:href="@{/}">Browse questions</a>
+                        </div>
+
+                        <!-- SILVER -->
+                        <div class="badge-card">
+                            <div class="badge-icon silver">🏆</div>
+                            <div class="badge-text">
+                                You don't have a silver badge yet.
+                                Ask a question that scores 25 or more to earn your first.
+                            </div>
+                            <a class="btn" th:href="@{/post/askQuestion}">Ask a question</a>
+                        </div>
+
+                        <!-- BRONZE -->
+                        <div class="badge-card">
+                            <div style="text-align: left;">
+                                <div class="badge-count">3</div>
+                                <div class="badge-label">bronze badges</div>
+                            </div>
+
+                            <div class="badge-list">
+                                <div th:each="userBadge : ${profile.badges}">
+                                    <span class="badge-item">● <span th:text="${userBadge.badge.name}">Badge Name</span></span>
+                                    <span class="badge-date" th:text="${#temporals.format(userBadge.awardedAt, 'MMM dd')}">Date</span>
+                                </div>
+                                <div th:if="${#lists.isEmpty(profile.badges)}">
+                                    <span style="color: #6a737c; font-size: 12px;">No badges earned yet.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="communities-section">
+                    <h2>
+                        Communities
+                        <a href="#" class="edit-btn">Edit</a>
+                    </h2>
+                    <div class="community-item">
+                        <a href="#" class="community-name">✋ Stack Overflow</a>
+                        <span class="community-count">1</span>
+                    </div>
+                </div>
+
+                <!-- Top Tags -->
+                <div style="margin-bottom: 32px;">
+                    <h3 style="font-size: 17px; font-weight: 400; margin-bottom: 16px;">
+                        Tags
+                    </h3>
+
+                    <div class="tag-item"
+                         th:each="tag : ${profile.topTags}">
+
+                    <span class="tag-name"
+                          th:text="${tag.name}">
+                    </span>
+
+                        <div class="tag-stats">
+                            <span th:text="${tag.score + ' score'}">0 score</span>
+                            <span th:text="${tag.postCount + ' post'}">1 post</span>
+                            <span th:text="${tag.percentage + ' posts %'}">50 posts %</span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Top Posts -->
+                <div class="posts-section">
+                    <h2>Top posts</h2>
+                    <div class="post-filters">
+                        <button class="filter-btn active">All</button>
+                        <button class="filter-btn">Questions</button>
+                        <button class="filter-btn">Answers</button>
+                        <button class="filter-btn">Articles</button>
+                        <button class="filter-btn">Score</button>
+                        <button class="filter-btn">Newest</button>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(profile.topPosts)}" class="info-message">
+                        You have not posted anything yet
+                    </div>
+
+                    <div th:each="q : ${profile.questionsList}"
+                         class="post-item">
+
+                        <div class="post-votes"
+                             th:text="${q.score}">
+                            0
+                        </div>
+
+                        <div class="post-title">
+                            <a class="post-link"
+                               th:href="@{/post/view/{id}(id=${q.id})}"
+                               th:text="${q.title}">
+                            </a>
+                        </div>
+
+                        <div class="post-date"
+                             th:text="${#temporals.format(q.createdAt,'MMM dd, yyyy')}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Content -->
+            <div id="activityContent" class="hidden">
+                <div class="activity-layout">
+                    <!-- Activity Sidebar -->
+                    <div class="activity-sidebar">
+                        <div class="activity-nav-item active">Summary</div>
+                        <div class="activity-nav-item">Answers</div>
+                        <div class="activity-nav-item">Questions</div>
+                        <div class="activity-nav-item">Tags</div>
+                        <div class="activity-nav-item">Articles</div>
+                        <div class="activity-nav-item">Badges</div>
+                        <div class="activity-nav-item">Following</div>
+                        <div class="activity-nav-item">Bounties</div>
+                        <div class="activity-nav-item">Reputation</div>
+                        <div class="activity-nav-item">All actions</div>
+                        <div class="activity-nav-item">Responses</div>
+                        <div class="activity-nav-item">Votes</div>
+                    </div>
+
+                    <!-- Activity Main Content -->
+                    <div class="activity-content">
+
+                        <div style="margin-bottom: 32px;">
+                            <!-- HEADER ONLY (flex is OK here) -->
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h3 style="font-size: 17px; font-weight: 400;">Questions</h3>
+                            </div>
+
+                            <!-- EMPTY STATE -->
+                            <div th:if="${#lists.isEmpty(profile.questionsList)}"
+                                 style="color:#6a737c; font-size:13px; margin-bottom:12px;">
+                                You have not asked any questions yet
+                            </div>
+
+                            <!-- QUESTIONS LIST (FORCED DOWN WISE) -->
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+
+                                <div th:each="q : ${profile.questionsList}"
+                                     style="display: flex;
+                    align-items: flex-start;
+                    gap: 16px;
+                    padding: 12px 16px;
+                    border: 1px solid #e3e6e8;
+                    border-radius: 4px;
+                    background: #fff;">
+
+                                    <!-- score -->
+                                    <div style="min-width:40px;
+                        text-align:center;
+                        font-size:14px;
+                        font-weight:600;
+                        color:#6a737c;"
+                                         th:text="${q.score}">
+                                        0
+                                    </div>
+
+                                    <!-- title + date -->
+                                    <div style="flex:1;">
+                                        <a th:href="@{/post/view/{id}(id=${q.id})}"
+                                           th:text="${q.title}"
+                                           style="font-size:14px;
+                          color:#0074cc;
+                          text-decoration:none;
+                          line-height:1.4;">
+                                        </a>
+
+                                        <div style="font-size:12px;
+                            color:#6a737c;
+                            margin-top:4px;"
+                                             th:text="${#temporals.format(q.createdAt, 'MMM dd, yyyy')}">
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Answers Section -->
+                        <div style="margin-bottom: 32px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h3 style="font-size: 17px; font-weight: 400;">Answers</h3>
+                                <div style="display: flex; gap: 8px;">
+                                    <button class="filter-btn active">Score</button>
+                                    <button class="filter-btn">Activity</button>
+                                    <button class="filter-btn">Newest</button>
+                                </div>
+                            </div>
+                            <div th:if="${#lists.isEmpty(profile.questionsList)}"
+                                 class="info-message">
+                                You have not asked any questions
+                            </div>
+                            <div th:each="a : ${profile.answersList}"
+                                 class="post-item">
+
+                                <div class="post-votes"
+                                     th:text="${a.score}">
+                                    0
+                                </div>
+
+                                <div class="post-title">
+                                    <a class="post-link"
+                                       th:href="@{/post/view/{id}(id=${a.id})}"
+                                       th:text="${a.title}">
+                                    </a>
+                                </div>
+
+                                <div class="post-date"
+                                     th:text="${#temporals.format(a.createdAt,'MMM dd, yyyy')}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tags Section -->
+                        <div style="margin-bottom: 32px;">
+                            <h3 style="font-size: 17px; font-weight: 400; margin-bottom: 16px;">
+                                Tags
+                            </h3>
+
+                            <div class="tag-item"
+                                 th:each="tag : ${profile.topTags}">
+
+                            <span class="tag-name"
+                                  th:text="${tag.name}">
+                            </span>
+
+                                <div class="tag-stats">
+                                    <span th:text="${tag.score + ' score'}">0 score</span>
+                                    <span th:text="${tag.postCount + ' post'}">1 post</span>
+                                    <span th:text="${tag.percentage + ' posts %'}">50 posts %</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reputation Section -->
+                        <div style="margin-bottom: 32px;">
+                            <h3 style="font-size: 17px; font-weight: 400; margin-bottom: 16px;">Reputation</h3>
+                            <div th:if="${#lists.isEmpty(profile.reputationHistory)}"
+                                 class="info-message">
+                                No reputation changes yet
+                            </div>
+
+                            <div th:each="rep : ${profile.reputationHistory}"
+                                 style="border-left:4px solid #5eba7d;
+            padding-left:16px;
+            margin-bottom:12px;">
+
+                            <span th:text="${rep.change > 0 ? '+' + rep.change : rep.change}"
+                                  style="background:#e1ecf4;
+                                         padding:2px 6px;
+                                         border-radius:3px;
+                                         font-size:11px;">
+                            </span>
+
+                                <a th:href="@{/post/view/{id}(id=${rep.postId})}"
+                                   th:text="${rep.postTitle}"
+                                   class="post-link"
+                                   style="font-size:13px;">
+                                </a>
+
+                                <span style="float:right;
+                 color:#6a737c;
+                 font-size:12px;"
+                                      th:text="${#temporals.format(rep.createdAt,'MMM dd')}">
+                            </span>
+                            </div>
+
+                        </div>
+
+                        <!-- Badges Section -->
+                        <div style="margin-bottom: 32px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h3 style="font-size: 17px; font-weight: 400;">Badges</h3>
+                                <a th:href="@{/profile/badges}" class="edit-link">View all badges</a>
+                            </div>
+
+                            <div class="badges-grid">
+
+                                <!-- GOLD -->
+                                <div class="badge-card">
+                                    <div class="badge-icon gold">🏆</div>
+                                    <div class="badge-text">
+                                        You don't have a gold badge yet.
+                                        Write an answer that scores 100 or more to earn your first.
+                                    </div>
+                                    <a class="btn" th:href="@{/}">Browse questions</a>
+                                </div>
+
+                                <!-- SILVER -->
+                                <div class="badge-card">
+                                    <div class="badge-icon silver">🏆</div>
+                                    <div class="badge-text">
+                                        You don't have a silver badge yet.
+                                        Ask a question that scores 25 or more to earn your first.
+                                    </div>
+                                    <a class="btn" th:href="@{/post/askQuestion}">Ask a question</a>
+                                </div>
+
+                                <!-- BRONZE -->
+                                <div class="badge-card">
+                                    <div style="text-align: left;">
+                                        <div class="badge-count">3</div>
+                                        <div class="badge-label">bronze badges</div>
+                                    </div>
+
+                                    <div class="badge-list">
+                                        <div>
+                                            <span class="badge-item">● Critic</span>
+                                            <span class="badge-date">Dec 26</span>
+                                        </div>
+                                        <div>
+                                            <span class="badge-item">● Supporter</span>
+                                            <span class="badge-date">Dec 26</span>
+                                        </div>
+                                        <div>
+                                            <span class="badge-item">● Student</span>
+                                            <span class="badge-date">Dec 28</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Votes Cast -->
+                        <div style="margin-bottom: 32px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                <h3 style="font-size: 17px; font-weight: 400;">Votes cast</h3>
+                                <a href="#" class="edit-link">View all 3 votes</a>
+                            </div>
+                            <div class="votes-grid">
+
+                                <div class="vote-card">
+                                    <div class="vote-number"
+                                         th:text="${profile.voteStats.upvotes}">0</div>
+                                    <div class="vote-label">upvotes</div>
+                                </div>
+
+                                <div class="vote-card">
+                                    <div class="vote-number"
+                                         th:text="${profile.voteStats.downvotes}">0</div>
+                                    <div class="vote-label">downvotes</div>
+                                </div>
+
+                                <div class="vote-card">
+                                    <div class="vote-number"
+                                         th:text="${profile.voteStats.questionVotes}">0</div>
+                                    <div class="vote-label">question votes</div>
+                                </div>
+
+                                <div class="vote-card">
+                                    <div class="vote-number"
+                                         th:text="${profile.voteStats.answerVotes}">0</div>
+                                    <div class="vote-label">answer votes</div>
+                                </div>
+
+                            </div>
+
+                            <div class="time-stat">
+                                <div class="time-number"
+                                     th:text="${profile.voteStats.thisWeek}">0</div>
+                                <div class="time-label">this week</div>
+                            </div>
+
+                        </div>
+
+                        <!-- User Feed -->
+                        <a href="#" class="feed-link">
+                            <span style="font-size: 20px;">📡</span>
+                            <span>User feed</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="savedContent" class="hidden">
+                <h2>Saved Questions</h2>
+
+                <div th:if="${#lists.isEmpty(savedQuestions)}"
+                     class="info-message">
+                    You haven’t saved any questions yet.
+                </div>
+
+                <div th:each="q : ${savedQuestions}" class="post-item">
+                    <div class="post-title">
+                        <a class="post-link"
+                           th:href="@{/post/view/{id}(id=${q.id})}"
+                           th:text="${q.title}"></a>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<script>
+    function showTab(tab, event) {
+        // Update tab buttons
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // Show/hide content
+        const profileContent = document.getElementById('profileContent');
+        const activityContent = document.getElementById('activityContent');
+        const savedContent = document.getElementById('savedContent');
+
+        profileContent.classList.add('hidden');
+        activityContent.classList.add('hidden');
+        savedContent.classList.add('hidden');
+
+        if (tab === 'profile') profileContent.classList.remove('hidden');
+        if (tab === 'activity') activityContent.classList.remove('hidden');
+        if (tab === 'saved') savedContent.classList.remove('hidden');
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const params = new URLSearchParams(window.location.search);
+        const tab = params.get("tab");
+
+        if (tab === "saved") {
+            const savedTabBtn = document.querySelector(
+                ".tab[onclick*=\"showTab('saved'\"]"
+            );
+
+            if (savedTabBtn) {
+                savedTabBtn.click();
+            }
+        }
+    });
+</script>
+</body>
+</html>
