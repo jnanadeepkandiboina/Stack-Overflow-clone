@@ -1,7 +1,11 @@
 package com.stackoverflow.clone.service.impl;
 
 import com.stackoverflow.clone.dto.BadgeDto;
+import com.stackoverflow.clone.dto.PostSummaryDto;
+import com.stackoverflow.clone.dto.UserListItemDto;
+import com.stackoverflow.clone.dto.UserPublicProfileDto;
 import com.stackoverflow.clone.entity.Badge;
+import com.stackoverflow.clone.entity.Post;
 import com.stackoverflow.clone.entity.User;
 import com.stackoverflow.clone.enums.PostType;
 import com.stackoverflow.clone.enums.VoteType;
@@ -10,6 +14,7 @@ import com.stackoverflow.clone.repository.PostVoteRepository;
 import com.stackoverflow.clone.repository.UserRepository;
 import com.stackoverflow.clone.service.BadgeService;
 import com.stackoverflow.clone.service.UserService;
+import com.stackoverflow.clone.utils.TimeUtilities;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +49,16 @@ public class UserServiceImpl implements UserService {
         }
 
         return result;
+    }
+
+    private PostSummaryDto toPostSummary(Post post) {
+        return new PostSummaryDto(
+                post.getId(),
+                post.getTitle(),
+                post.getScore(),
+                post.getPostType().name(),
+                post.getCreatedAt()
+        );
     }
 
     @Override
@@ -92,5 +107,42 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
 
         badgeService.evaluateBadges(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserListItemDto> getAllUsers() {
+        return userRepository.findAllUsersForList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserPublicProfileDto getPublicProfile(Long userId) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        long questions = postRepository.countByAuthorAndPostType(user, PostType.QUESTION);
+        long answers = postRepository.countByAuthorAndPostType(user, PostType.ANSWER);
+
+        List<PostSummaryDto> questionDtos =
+                postRepository.findByAuthorAndPostTypeOrderByCreatedAtDesc(user, PostType.QUESTION)
+                        .stream().map(this::toPostSummary).toList();
+
+        List<PostSummaryDto> answerDtos =
+                postRepository.findByAuthorAndPostTypeOrderByCreatedAtDesc(user, PostType.ANSWER)
+                        .stream().map(this::toPostSummary).toList();
+
+        return new UserPublicProfileDto(
+                user.getId(),
+                user.getName(),
+                user.getReputation(),
+                user.getCreatedAt(),
+                TimeUtilities.lastSeenLabel(user.getLastSeenAt()),
+                questions,
+                answers,
+                questionDtos,
+                answerDtos
+        );
     }
 }

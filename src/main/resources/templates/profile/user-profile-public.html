@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>User</title>
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="page-wrapper">
+    <div class="container">
+
+        <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='users')}"></div>
+
+        <main class="main-content">
+
+            <!-- Profile Header -->
+            <div class="profile-header">
+                <div class="avatar"></div>
+                <div class="profile-info">
+                    <h1 th:text="${profile.name}">User Name</h1>
+                    <div class="profile-meta">
+                <span>
+                  👤 Member since
+                  <span th:text="${#temporals.format(profile.joinedAt, 'MMM yyyy')}">
+                    Jan 2026
+                  </span>
+                </span>
+
+                        <span>
+                  🕒 Last seen
+                  <span th:text="${profile.lastSeenLabel}">this week</span>
+                </span>
+                    </div>
+                    <div class="tabs">
+                        <button class="tab active" onclick="showTab('profile', event)">Profile</button>
+                        <button class="tab" onclick="showTab('activity', event)">Activity</button>
+                        <button class="tab" onclick="showTab('questions', event)">Questions</button>
+                        <button class="tab" onclick="showTab('answers', event)">Answers</button>
+                        <button class="tab" th:if="${isSelf}" onclick="showTab('saved', event)">Saves</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Content -->
+            <div id="profileContent">
+
+                <!-- Stats -->
+                <div class="stats-section">
+                    <h3 class="stats-title">Stats</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.reputation}">26</div>
+                            <div class="stat-label">reputation</div>
+                        </div>
+
+                        <div class="stat-item">
+                            <div class="stat-number">80</div>
+                            <div class="stat-label">reached</div>
+                        </div>
+
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.answerCount}">1</div>
+                            <div class="stat-label">answers</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" th:text="${profile.questionCount}">2</div>
+                            <div class="stat-label">questions</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- About -->
+                <div class="about-section">
+                    <h2>About</h2>
+                    <div class="about-content">
+                        This user has not added an about section yet.
+                    </div>
+                </div>
+
+                <!-- Badges -->
+                <div class="badges-section">
+                    <h2>Badges</h2>
+                    <div class="badges-grid">
+
+                        <!-- Gold -->
+                        <div class="badge-card">
+                            <div class="badge-icon gold">🏆</div>
+                            <div class="badge-text">
+                                You don't have a gold badge yet.
+                                Write an answer that scores 100 or more to earn your first.
+                            </div>
+                            <a class="btn" th:href="@{/}">Browse questions</a>
+                        </div>
+
+                        <!-- Silver -->
+                        <div class="badge-card">
+                            <div class="badge-icon silver">🏆</div>
+                            <div class="badge-text">
+                                You don't have a silver badge yet.
+                                Ask a question that scores 25 or more to earn your first.
+                            </div>
+                            <a class="btn" th:href="@{/ask}">Ask a question</a>
+                        </div>
+
+                        <!-- Bronze -->
+                        <div class="badge-card">
+                            <div style="text-align:left;">
+                                <div class="badge-count">3</div>
+                                <div class="badge-label">bronze badges</div>
+                            </div>
+                            <div class="badge-list">
+                                <div><span class="badge-item">● Beginner</span> <span class="badge-date">Jan 08</span></div>
+                                <div><span class="badge-item">● Curious</span> <span class="badge-date">Jan 08</span></div>
+                                <div><span class="badge-item">● Student</span> <span class="badge-date">Jan 09</span></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="questionsContent" class="hidden">
+                <h2>Questions</h2>
+                <div th:if="${#lists.isEmpty(profile.questions)}" class="info-message">
+                    No questions asked yet.
+                </div>
+                <div th:each="q : ${profile.questions}" class="post-item">
+                    <div class="post-votes" th:text="${q.score}">0</div>
+                    <div class="post-title">
+                        <a class="post-link" th:href="@{/post/view/{id}(id=${q.id})}" th:text="${q.title}"></a>
+                    </div>
+                    <div class="post-date" th:text="${#temporals.format(q.createdAt, 'MMM dd, yyyy')}"></div>
+                </div>
+            </div>
+
+            <div id="answersContent" class="hidden">
+                <h2>Answers</h2>
+                <div th:if="${#lists.isEmpty(profile.answers)}" class="info-message">
+                    No answers posted yet.
+                </div>
+                <div th:each="a : ${profile.answers}" class="post-item">
+                    <div class="post-votes" th:text="${a.score}">0</div>
+                    <div class="post-title">
+                        <a class="post-link" th:href="@{/post/view/{id}(id=${a.id})}" th:text="${a.title}"></a>
+                    </div>
+                    <div class="post-date" th:text="${#temporals.format(a.createdAt, 'MMM dd, yyyy')}"></div>
+                </div>
+            </div>
+
+            <div id="savedContent" class="hidden" th:if="${isSelf}">
+                <h2>Saved Questions</h2>
+                <div th:if="${#lists.isEmpty(savedQuestions)}" class="info-message">
+                    You haven’t saved any questions yet.
+                </div>
+                <div th:each="q : ${savedQuestions}" class="post-item">
+                    <div class="post-title">
+                        <a class="post-link" th:href="@{/post/view/{id}(id=${q.id})}" th:text="${q.title}"></a>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+
+    </div>
+</div>
+
+<script>
+    function showTab(tab, event) {
+        // Update tab buttons
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // Hide all content
+        document.getElementById('profileContent').classList.add('hidden');
+        document.getElementById('questionsContent').classList.add('hidden');
+        document.getElementById('answersContent').classList.add('hidden');
+        const savedContent = document.getElementById('savedContent');
+        if (savedContent) savedContent.classList.add('hidden');
+
+        // Show selected content
+        if (tab === 'profile') document.getElementById('profileContent').classList.remove('hidden');
+        if (tab === 'questions') document.getElementById('questionsContent').classList.remove('hidden');
+        if (tab === 'answers') document.getElementById('answersContent').classList.remove('hidden');
+        if (tab === 'saved' && savedContent) savedContent.classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>

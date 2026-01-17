@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Users</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+    <style>
+        /* USERS PAGE SPECIFIC OVERRIDES */
+        .users-header {
+            margin-bottom: 24px;
+        }
+
+        .users-header h1 {
+            font-size: 27px;
+            font-weight: 400;
+            margin-bottom: 24px;
+            color: #232629;
+        }
+
+        /* Search + Tabs row */
+        .users-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        /* Search box */
+        .users-search {
+            width: 200px;
+            padding: 8px 9px;
+            border: 1px solid #babfc4;
+            border-radius: 3px;
+            font-size: 13px;
+            color: #3b4045;
+        }
+
+        .users-search:focus {
+            outline: none;
+            border-color: #6bbbf7;
+            box-shadow: 0 0 0 4px rgba(0,116,204,0.15);
+        }
+
+        /* Tabs */
+        .users-tabs {
+            display: flex;
+        }
+
+        .users-tab {
+            padding: 10px;
+            font-size: 13px;
+            border: 1px solid #9fa6ad;
+            background: white;
+            color: #6a737c;
+            cursor: pointer;
+            margin-left: -1px;
+        }
+
+        .users-tab:first-child {
+            border-top-left-radius: 3px;
+            border-bottom-left-radius: 3px;
+            margin-left: 0;
+        }
+
+        .users-tab:last-child {
+            border-top-right-radius: 3px;
+            border-bottom-right-radius: 3px;
+        }
+
+        .users-tab.active {
+            background: #e3e6e8;
+            color: #3b4045;
+            border-color: #9fa6ad;
+            font-weight: 400;
+        }
+
+        .users-tab:hover:not(.active) {
+            background-color: #f8f9f9;
+            color: #535a60;
+        }
+
+        /* ===== Time filters ===== */
+
+        .users-time {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-bottom: 24px;
+            font-size: 12px;
+        }
+
+        .time-filter {
+            cursor: pointer;
+            color: #6a737c;
+            padding: 4px 0;
+        }
+
+        .time-filter.active {
+            color: #3b4045;
+            font-weight: 700;
+            border-bottom: 1px solid #f48024;
+        }
+
+        .time-filter:hover:not(.active) {
+            color: #535a60;
+            border-bottom: 1px solid transparent;
+        }
+
+        /* ===== Users grid ===== */
+
+        .users-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        /* Each user tile */
+        .user-tile {
+            display: flex;
+            gap: 8px;
+            padding: 5px 7px 7px 7px;
+        }
+
+        /* Avatar */
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .user-avatar-placeholder {
+            width: 100%;
+            height: 100%;
+            background-color: #e1ecf4; /* Light blue background */
+            color: #39739d; /* Blue text */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        /* Info block */
+        .user-info {
+            flex: 1;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Username */
+        .user-name {
+            color: #0074cc;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 2px;
+            word-break: break-word;
+        }
+
+        .user-name:hover {
+            color: #0063bf;
+        }
+
+        /* Location */
+        .user-location {
+            color: #6a737c;
+            font-size: 12px;
+            margin-bottom: 2px;
+        }
+
+        /* Reputation */
+        .user-reputation {
+            font-weight: 700;
+            color: #525960;
+            margin-right: 2px;
+        }
+
+        /* Tags */
+        .user-tags {
+            margin-top: 2px;
+            color: #0074cc;
+            font-size: 12px;
+        }
+
+        .user-tags a {
+            color: #0074cc;
+            text-decoration: none;
+        }
+
+        .user-tags a:hover {
+            color: #0063bf;
+        }
+
+        .user-tags span:not(:last-child)::after {
+            content: ", ";
+            color: #6a737c;
+        }
+
+        /* ===== Responsive ===== */
+
+        @media (max-width: 1200px) {
+            .users-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 900px) {
+            .users-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .users-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .users-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .users-search {
+                width: 100%;
+            }
+
+            .users-tabs {
+                margin-top: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="page-wrapper">
+    <div class="container">
+
+        <!-- LEFT SIDEBAR -->
+        <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='users')}"></div>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content users">
+
+            <!-- USERS HEADER -->
+            <div class="users-header">
+                <h1>Users</h1>
+
+                <div class="users-controls">
+                    <input type="text" class="users-search"
+                           placeholder="Filter by user">
+
+                    <div class="users-tabs">
+                        <button class="users-tab active">Reputation</button>
+                        <button class="users-tab">New users</button>
+                        <button class="users-tab">Voters</button>
+                        <button class="users-tab">Editors</button>
+                        <button class="users-tab">Moderators</button>
+                    </div>
+                </div>
+
+                <div class="users-time">
+                    <span class="time-filter active">week</span>
+                    <span class="time-filter">month</span>
+                    <span class="time-filter">quarter</span>
+                    <span class="time-filter">year</span>
+                    <span class="time-filter">all</span>
+                </div>
+            </div>
+
+            <!-- USERS GRID -->
+            <div class="users-grid">
+
+                <div th:each="u : ${users}" class="user-tile">
+
+                    <div class="user-avatar">
+                        <!-- Placeholder if no image, or img tag if you have one -->
+                         <div class="user-avatar-placeholder" th:text="${u.name != null ? u.name.substring(0,1).toUpperCase() : 'U'}">U</div>
+                    </div>
+
+                    <div class="user-info">
+                        <a th:href="@{/users/{id}(id=${u.id})}"
+                           class="user-name"
+                           th:text="${u.name}">User Name</a>
+
+                        <div class="user-location" th:if="${u.location != null}" th:text="${u.location}">Location</div>
+
+                        <div>
+                            <span class="user-reputation" th:text="${u.reputation}">1</span>
+                        </div>
+
+                        <!-- Optional: Display top tags if available in your DTO -->
+                        <!--
+                        <div class="user-tags">
+                            <span><a href="#">java</a></span>
+                            <span><a href="#">spring</a></span>
+                            <span><a href="#">sql</a></span>
+                        </div>
+                        -->
+                    </div>
+
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+</div>
+
+</body>
+</html>

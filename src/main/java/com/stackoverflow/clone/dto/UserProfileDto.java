@@ -25,6 +25,7 @@ public class UserProfileDto {
 
     private List<PostSummaryDto> questionsList;
     private List<PostSummaryDto> answersList;
+    private List<PostSummaryDto> savedList;
 
     private List<ReputationDto> reputationHistory;
     private VoteStatsDto voteStats;
