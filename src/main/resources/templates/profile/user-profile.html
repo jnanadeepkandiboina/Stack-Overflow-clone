@@ -471,12 +471,12 @@
             <div id="savedContent" class="hidden">
                 <h2>Saved Questions</h2>
 
-                <div th:if="${#lists.isEmpty(savedQuestions)}"
+                <div th:if="${#lists.isEmpty(profile.savedList)}"
                      class="info-message">
                     You haven’t saved any questions yet.
                 </div>
 
-                <div th:each="q : ${savedQuestions}" class="post-item">
+                <div th:each="q : ${profile.savedList}" class="post-item">
                     <div class="post-title">
                         <a class="post-link"
                            th:href="@{/post/view/{id}(id=${q.id})}"
