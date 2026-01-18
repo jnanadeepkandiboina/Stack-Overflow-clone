@@ -6,7 +6,14 @@ import java.time.Period;
 
 public class TimeUtilities {
 
-    public String timeAgo(LocalDateTime dateTime) {
+    public static String lastSeenLabel(LocalDateTime dateTime) {
+        if (dateTime == null) {
+            return "never";
+        }
+        return timeAgo(dateTime);
+    }
+
+    public static String timeAgo(LocalDateTime dateTime) {
         if (dateTime == null) {
             return "";
         }

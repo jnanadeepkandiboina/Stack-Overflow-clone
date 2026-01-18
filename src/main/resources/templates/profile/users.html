@@ -3,7 +3,7 @@
 <head>
     <title>Users</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/profile.css}">
+    <link rel="stylesheet" th:href="@{/css/tags.css}">
     <style>
         /* USERS PAGE SPECIFIC OVERRIDES */
         .users-header {
@@ -245,79 +245,53 @@
 
 <div th:replace="~{fragments/header :: mainHeader}"></div>
 
-<div class="page-wrapper">
-    <div class="container">
+<div class="main-container">
+    <!-- Left Sidebar -->
+    <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='users')}"></div>
 
-        <!-- LEFT SIDEBAR -->
-        <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='users')}"></div>
+    <main class="content">
+        <div class="content-header">
+            <h1 class="page-title">Users</h1>
 
-        <!-- MAIN CONTENT -->
-        <main class="main-content users">
+            <div class="users-controls">
+                <input type="text" class="users-search"
+                       placeholder="Filter by user">
 
-            <!-- USERS HEADER -->
-            <div class="users-header">
-                <h1>Users</h1>
-
-                <div class="users-controls">
-                    <input type="text" class="users-search"
-                           placeholder="Filter by user">
-
-                    <div class="users-tabs">
-                        <button class="users-tab active">Reputation</button>
-                        <button class="users-tab">New users</button>
-                        <button class="users-tab">Voters</button>
-                        <button class="users-tab">Editors</button>
-                        <button class="users-tab">Moderators</button>
-                    </div>
-                </div>
-
-                <div class="users-time">
-                    <span class="time-filter active">week</span>
-                    <span class="time-filter">month</span>
-                    <span class="time-filter">quarter</span>
-                    <span class="time-filter">year</span>
-                    <span class="time-filter">all</span>
+                <div class="users-tabs">
+                    <button class="users-tab active">Reputation</button>
+                    <button class="users-tab">New users</button>
+                    <button class="users-tab">Voters</button>
+                    <button class="users-tab">Editors</button>
+                    <button class="users-tab">Moderators</button>
                 </div>
             </div>
 
-            <!-- USERS GRID -->
-            <div class="users-grid">
+            <div class="users-time">
+                <span class="time-filter active">week</span>
+                <span class="time-filter">month</span>
+                <span class="time-filter">quarter</span>
+                <span class="time-filter">year</span>
+                <span class="time-filter">all</span>
+            </div>
+        </div>
 
-                <div th:each="u : ${users}" class="user-tile">
-
+        <div class="tags-container">
+            <div th:each="u : ${users}" class="tag-card">
+                <div style="display: flex; gap: 10px;">
                     <div class="user-avatar">
-                        <!-- Placeholder if no image, or img tag if you have one -->
                          <div class="user-avatar-placeholder" th:text="${u.name != null ? u.name.substring(0,1).toUpperCase() : 'U'}">U</div>
                     </div>
-
-                    <div class="user-info">
-                        <a th:href="@{/users/{id}(id=${u.id})}"
-                           class="user-name"
-                           th:text="${u.name}">User Name</a>
-
-                        <div class="user-location" th:if="${u.location != null}" th:text="${u.location}">Location</div>
-
-                        <div>
-                            <span class="user-reputation" th:text="${u.reputation}">1</span>
+                    <div>
+                        <a th:href="@{/users/{id}(id=${u.id})}" class="user-name" th:text="${u.name}">User Name</a>
+                        <div style="margin-top: 4px; font-size: 12px; color: #6a737c;">
+                            <span style="font-weight: bold; color: #525960;" th:text="${u.reputation}">1</span> reputation
                         </div>
-
-                        <!-- Optional: Display top tags if available in your DTO -->
-                        <!--
-                        <div class="user-tags">
-                            <span><a href="#">java</a></span>
-                            <span><a href="#">spring</a></span>
-                            <span><a href="#">sql</a></span>
-                        </div>
-                        -->
                     </div>
-
                 </div>
-
             </div>
-
-        </main>
-    </div>
+        </div>
+    </main>
 </div>
-
+<div th:replace="~{fragments/footer :: mainFooter}"></div>
 </body>
 </html>

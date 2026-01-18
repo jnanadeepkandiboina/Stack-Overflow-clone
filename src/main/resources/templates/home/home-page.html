@@ -195,6 +195,51 @@
           this.classList.add("active");
         });
       });
+
+      async function toggleSaveHome(event, postId, btn) {
+          event.preventDefault();
+          event.stopPropagation();
+
+          try {
+              const response = await fetch(`/api/posts/${postId}/save-toggle`, {
+                  method: 'POST',
+                  headers: { 'X-Requested-With': 'XMLHttpRequest' }
+              });
+
+              if (!response.ok) throw new Error("Request failed");
+
+              const data = await response.json();
+              const icon = btn.querySelector("i");
+              const text = btn.querySelector("span");
+
+              if (data.saved) {
+                  btn.classList.add("saved");
+                  icon.classList.remove("fa-regular");
+                  icon.classList.add("fa-solid");
+                  text.textContent = "Saved";
+                  showSaveToast("Question saved");
+              } else {
+                  btn.classList.remove("saved");
+                  icon.classList.remove("fa-solid");
+                  icon.classList.add("fa-regular");
+                  text.textContent = "Save";
+                  showSaveToast("Removed from saved");
+              }
+
+          } catch (err) {
+              console.error(err);
+              showSaveToast("Please login to save questions");
+          }
+      }
+      function showSaveToast(message) {
+        const toast = document.getElementById("save-toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+
+        setTimeout(() => {
+            toast.classList.remove("show");
+        }, 2000);
+      }
     </script>
   </body>
 </html>

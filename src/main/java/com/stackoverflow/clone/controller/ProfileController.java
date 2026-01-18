@@ -28,7 +28,7 @@ public class ProfileController {
     private final ProfileService profileService;
 
     @GetMapping
-    public String profile(Model model) {
+    public String profile(@RequestParam(required = false, defaultValue = "profile") String tab, Model model) {
 
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
@@ -48,6 +48,7 @@ public class ProfileController {
 
         model.addAttribute("profile", profile);
         model.addAttribute("lastSeenLabel", lastSeenLabel);
+        model.addAttribute("activeTab", tab);
 
         return "profile/user-profile";
     }

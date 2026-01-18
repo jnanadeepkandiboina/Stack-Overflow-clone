@@ -68,7 +68,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     long countByAuthorIdAndIsAcceptedAnswerTrueAndPostType(Long authorId, PostType postType);
 
-    Post[] findByAuthorAndPostTypeOrderByCreatedAtDesc(User user, PostType postType);
+    List<Post> findByAuthorAndPostTypeOrderByCreatedAtDesc(User user, PostType postType);
 
     public Post findByTitle(String title);
 }

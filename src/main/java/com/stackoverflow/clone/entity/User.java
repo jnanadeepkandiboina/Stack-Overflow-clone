@@ -32,8 +32,6 @@ public class User extends BaseEntity {
     private Integer answerCount = 0;
     private LocalDateTime lastSeenAt;
 
-    private String location;
-
     @OneToMany(mappedBy = "author", fetch = FetchType.LAZY)
     private List<Post> posts;
 

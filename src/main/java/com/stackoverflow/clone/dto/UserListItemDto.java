@@ -14,5 +14,4 @@ public class UserListItemDto {
     private long questionCount;
     private long answerCount;
     private long badgeCount;
-    private String location;
 }
