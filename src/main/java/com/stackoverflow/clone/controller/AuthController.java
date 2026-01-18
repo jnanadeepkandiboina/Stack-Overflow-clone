@@ -1,28 +1,24 @@
 package com.stackoverflow.clone.controller;
 
-import com.stackoverflow.clone.dto.EmailVerification;
 import com.stackoverflow.clone.dto.SignUpDto;
-import com.stackoverflow.clone.entity.User;
-import com.stackoverflow.clone.service.impl.AuthtenticationService;
+import com.stackoverflow.clone.service.impl.AuthenticationService;
 import com.stackoverflow.clone.service.impl.EmailService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
-
 @Controller
 @RequestMapping("/auth")
 public class AuthController {
 
-    private final AuthtenticationService authtenticationService;
+    private final AuthenticationService authenticationService;
     private final EmailService emailService;
 
     @Autowired
-    public AuthController(AuthtenticationService authtenticationService,
+    public AuthController(AuthenticationService authenticationService,
                           EmailService emailService) {
-        this.authtenticationService = authtenticationService;
+        this.authenticationService = authenticationService;
         this.emailService = emailService;
     }
 
@@ -39,7 +35,7 @@ public class AuthController {
 
     @PostMapping("/verify-otp")
     public String signup(@ModelAttribute("signup") SignUpDto signUpDto, Model model) {
-        authtenticationService.createUser(signUpDto);
+        authenticationService.createUser(signUpDto);
         model.addAttribute("email" , signUpDto.getEmail());
         return "security/verify-otp";
     }
