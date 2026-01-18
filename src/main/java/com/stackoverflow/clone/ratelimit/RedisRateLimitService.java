@@ -1,0 +1,32 @@
+package com.stackoverflow.clone.ratelimit;
+
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+
+@Service
+public class RedisRateLimitService {
+
+    private static final int MAX_REQUESTS = 2;
+    private static final Duration WINDOW = Duration.ofHours(1);
+
+    private final StringRedisTemplate redisTemplate;
+
+    public RedisRateLimitService(StringRedisTemplate redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
+
+    public boolean isAllowed(String username) {
+        String key = "rate_limit:ask_question:" + username;
+
+        Long count = redisTemplate.opsForValue().increment(key);
+
+        if (count == 1) {
+            redisTemplate.expire(key, WINDOW);
+        }
+
+        return count <= MAX_REQUESTS;
+    }
+}
+
