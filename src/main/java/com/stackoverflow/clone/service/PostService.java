@@ -21,23 +21,17 @@ public interface PostService {
 
     void saveAnswer(Long questionId, String body, String userEmail);
 
-    List<Post> getAnswersByQuestionId(Long questionId);
-
     void closeQuestion(Long id);
 
     List<QuestionResponseDto> searchQuestions(String query);
 
     void deleteById(Long id);
 
-    Optional<Post> findById(Long id);
-
     void updateAnswer(Long id, String body);
 
     int acceptAnswer(Long answerId, String userEmail);
 
-    User hardCodedUser();
-
-    Post getAnswerById(Long id);
+    public void deleteAnswer(Long id);
 
     public boolean isDuplicateQuestion(QuestionRequestDto questionRequestDto);
 }

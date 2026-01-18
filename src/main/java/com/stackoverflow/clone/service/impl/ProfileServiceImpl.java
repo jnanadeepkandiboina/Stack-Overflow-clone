@@ -2,14 +2,12 @@ package com.stackoverflow.clone.service.impl;
 
 import com.stackoverflow.clone.dto.*;
 import com.stackoverflow.clone.entity.Post;
+import com.stackoverflow.clone.entity.SavePosts;
 import com.stackoverflow.clone.entity.User;
 import com.stackoverflow.clone.entity.UserBadge;
 import com.stackoverflow.clone.enums.PostType;
 import com.stackoverflow.clone.enums.VoteType;
-import com.stackoverflow.clone.repository.PostRepository;
-import com.stackoverflow.clone.repository.PostVoteRepository;
-import com.stackoverflow.clone.repository.UserBadgeRepository;
-import com.stackoverflow.clone.repository.UserRepository;
+import com.stackoverflow.clone.repository.*;
 import com.stackoverflow.clone.service.ProfileService;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,6 +26,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final PostRepository postRepository;
     private final UserBadgeRepository userBadgeRepository;
     private final PostVoteRepository postVoteRepository;
+    private final SavePostsRepository savePostsRepository;
 
     @Override
     public UserProfileDto getProfile(String email) {
@@ -56,6 +55,13 @@ public class ProfileServiceImpl implements ProfileService {
         List<PostSummaryDto> answersList = new ArrayList<>();
         for (Post post : postRepository.findByAuthorAndPostTypeOrderByCreatedAtDesc(user, PostType.ANSWER)) {
             answersList.add(toPostSummary(post));
+        }
+
+        // ---------- SAVED POSTS ----------
+        List<PostSummaryDto> savedList = new ArrayList<>();
+        List<SavePosts> savedPosts = savePostsRepository.findByUserOrderByCreatedAtDesc(user);
+        for (SavePosts saved : savedPosts) {
+            savedList.add(toPostSummary(saved.getPost()));
         }
 
         // ---------- BADGES ----------
@@ -121,6 +127,7 @@ public class ProfileServiceImpl implements ProfileService {
                 topTags,
                 questionsList,
                 answersList,
+                savedList,
                 reputationHistory,
                 voteStats
         );

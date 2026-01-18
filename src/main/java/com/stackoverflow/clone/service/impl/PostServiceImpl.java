@@ -172,25 +172,6 @@ public class PostServiceImpl implements PostService {
         return refreshedUser.getReputation();
     }
 
-    public List<Post> getAnswersByQuestionId(Long questionId) {
-        return postRepository.findByParentIdAndPostTypeOrderByCreatedAtDesc(
-                questionId,
-                PostType.ANSWER
-        );
-    }
-
-    @Override
-    public Post getAnswerById(Long id) {
-        Post answer = postRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Answer not found"));
-
-        if(answer.getPostType() != PostType.ANSWER){
-            throw new RuntimeException("Given post is not an Answer");
-        }
-
-        return answer;
-    }
-
     @Override
     @Transactional
     public void closeQuestion(Long id) {
@@ -241,12 +222,6 @@ public class PostServiceImpl implements PostService {
 
         // ✅ DELETE POST (entity delete, not deleteById)
         postRepository.delete(post);
-    }
-
-
-    @Override
-    public Optional<Post> findById(Long id) {
-        return Optional.empty();
     }
 
     @Override
@@ -318,8 +293,6 @@ public class PostServiceImpl implements PostService {
         postRepository.delete(question);
     }
 
-
-
     @Transactional
     public void deleteAnswer(Long id) {
         postVoteRepository.deleteByPostId(id);
@@ -374,6 +347,7 @@ public class PostServiceImpl implements PostService {
         return dto;
     }
 
+    @Override
     public boolean isDuplicateQuestion(QuestionRequestDto questionRequestDto){
         List<Post> allPosts = postRepository.findAll();
         String newTitle = questionRequestDto.getTitle().toLowerCase().trim();

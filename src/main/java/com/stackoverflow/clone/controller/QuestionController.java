@@ -6,6 +6,7 @@ import com.stackoverflow.clone.dto.QuestionResponseDto;
 import com.stackoverflow.clone.entity.User;
 import com.stackoverflow.clone.service.CommentService;
 import com.stackoverflow.clone.service.PostService;
+import com.stackoverflow.clone.service.SavePostService;
 import com.stackoverflow.clone.service.UserService;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -25,6 +26,7 @@ public class QuestionController {
     private final PostService postService;
     private final CommentService commentService;
     private final UserService userService;
+    private final SavePostService savePostService;
 
     @RequestMapping("/askQuestion")
     public String showCreateForm(Model model) {
@@ -52,6 +54,9 @@ public class QuestionController {
 
                 boolean isOwner = question.getAuthor() != null && question.getAuthor().getId().equals(user.getId());
                 model.addAttribute("isOwner", isOwner);
+
+                boolean isSaved = savePostService.isSaved(id, user);
+                question.setSaved(isSaved);
             } else {
                 model.addAttribute("currentUserId", -1L);
                 model.addAttribute("isLoggedIn", false);
