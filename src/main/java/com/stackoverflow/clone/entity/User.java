@@ -32,6 +32,9 @@ public class User extends BaseEntity {
     private Integer answerCount = 0;
     private LocalDateTime lastSeenAt;
 
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean enabled = true;
+
     @OneToMany(mappedBy = "author", fetch = FetchType.LAZY)
     private List<Post> posts;
 

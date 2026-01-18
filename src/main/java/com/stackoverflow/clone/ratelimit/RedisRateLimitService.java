@@ -1,5 +1,6 @@
 package com.stackoverflow.clone.ratelimit;
 
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -20,13 +21,19 @@ public class RedisRateLimitService {
     public boolean isAllowed(String username) {
         String key = "rate_limit:ask_question:" + username;
 
-        Long count = redisTemplate.opsForValue().increment(key);
+        try {
+            Long count = redisTemplate.opsForValue().increment(key);
 
-        if (count == 1) {
-            redisTemplate.expire(key, WINDOW);
+            if (count == 1) {
+                redisTemplate.expire(key, WINDOW);
+            }
+
+            return count <= MAX_REQUESTS;
+        } catch (RedisConnectionFailureException e) {
+            // Fallback: If Redis is down, allow the request to proceed
+            // Log the error in a real application
+            System.err.println("Redis connection failed: " + e.getMessage());
+            return true;
         }
-
-        return count <= MAX_REQUESTS;
     }
 }
-

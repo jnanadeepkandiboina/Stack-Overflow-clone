@@ -94,9 +94,9 @@
                         <button class="action-btn">
                             <a class="action-btn" th:href="@{/post/edit/{id}(id=${question.id})}">Edit</a>
                         </button>
-                        <button class="action-btn">
-                            <a th:href="@{/post/delete/{id}(id=${question.id})}">Delete</a>
-                        </button>
+                        <form th:action="@{/post/delete/{id}(id=${question.id})}" method="post" onsubmit="return confirm('Are you sure you want to delete this question?');" style="display:inline;">
+                            <button type="submit" class="action-btn">Delete</button>
+                        </form>
                     </div>
                     <div class="answer-meta">
                         <span class="answer-author" th:text="${question.author.name}"></span>
@@ -186,7 +186,7 @@
                                 </form>
                             </div>
                             <button class="action-btn" th:onclick="|editAnswer(${a.id})|">Edit</button>
-                            <form th:action="@{/answer/delete/{id}(id=${a.id})}" method="post" style="display:inline;">
+                            <form th:action="@{/answer/delete/{id}(id=${a.id})}" method="post" onsubmit="return confirm('Are you sure you want to delete this answer?');" style="display:inline;">
                                 <input type="hidden" name="questionId" th:value="${question.id}">
                                 <button type="submit" class="action-btn">Delete</button>
                             </form>
@@ -259,7 +259,7 @@
                             th:if="${allowReply} and ${level < 2}">Reply</button>
 
                     <button class="link-btn" th:onclick="|editComment(${comment.id})|">Edit</button>
-                    <form th:action="@{/comment/delete/{id}(id=${comment.id})}" method="post" style="display:inline;">
+                    <form th:action="@{/comment/delete/{id}(id=${comment.id})}" method="post" onsubmit="return confirm('Are you sure you want to delete this comment?');" style="display:inline;">
                         <input type="hidden" name="redirectId" th:value="${question.id}">
                         <button class="link-btn delete-btn" type="submit">Delete</button>
                     </form>

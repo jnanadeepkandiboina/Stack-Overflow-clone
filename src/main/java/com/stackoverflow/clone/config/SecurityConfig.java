@@ -35,7 +35,7 @@ public class SecurityConfig {
 
         // Query to fetch user details (username, password, enabled status)
         jdbcUserDetailsManager.setUsersByUsernameQuery(
-                "select email, password, true as enabled from users where email = ?");
+                "select email, password, enabled from users where email = ?");
 
         // Query to fetch user authorities (roles)
         jdbcUserDetailsManager.setAuthoritiesByUsernameQuery(
@@ -76,7 +76,6 @@ public class SecurityConfig {
                                 "/",
                                 "/profile/view",
                                 "/questions/search/**",
-                                "/auth/verify-otp",
                                 "/tags"
                         ).permitAll()
                         // All other requests require authentication
