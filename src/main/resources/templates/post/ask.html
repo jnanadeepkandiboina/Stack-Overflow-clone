@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ask a Question - Stack Overflow</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link rel="stylesheet" th:href="@{/css/ask.css}" />
+
+    <script
+      src="https://cdn.tiny.cloud/1/3y1mszpkp5dtdaj9hld36n6fcs8c10rjgelwglj08sn9ag43/tinymce/7/tinymce.min.js"
+      referrerpolicy="origin"
+    ></script>
+
+    <style>
+      /* Fix error message z-index */
+      .tox-notifications-container {
+        z-index: 200000 !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div th:replace="~{fragments/header :: mainHeader}"></div>
+
+    <div class="main-container">
+      <div class="left-content">
+        <div class="page-header">
+          <h1
+            class="page-title"
+            th:text="${question.id == null ? 'Ask a public question' : 'Edit Question'}"
+          ></h1>
+          <div class="page-subtitle">
+            <p>
+              Looking to ask a non-public question?
+              <a href="#">See the options here</a>
+            </p>
+          </div>
+        </div>
+
+        <form
+          th:action="${question.id == null} ? @{/post/create} : @{/post/edit/{id}(id=${question.id})}"
+          th:object="${question}"
+          method="post"
+        >
+          <div class="form-container">
+            <div class="form-section">
+              <div class="form-header">
+                <p class="error" th:if="${isDuplicate}">This question is already asked</p>
+                <div class="form-title">Title</div>
+                <div class="form-description">
+                  Be specific and imagine you’re asking a question to another
+                  person. Min 15 characters.
+                </div>
+              </div>
+              <div class="form-group">
+                <input
+                  type="text"
+                  class="form-input"
+                  th:field="*{title}"
+                  placeholder="e.g., Is there an R function for..."
+                  required="required"
+                />
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-header">
+                <div class="form-title">Body</div>
+                <div class="form-description">
+                  Include all the information someone would need to answer your
+                  question. Min 220 characters.
+                </div>
+              </div>
+              <div class="form-group">
+                <textarea
+                  id="bodyEditor"
+                  class="form-textarea"
+                  th:field="*{body}"
+                  placeholder="Describe your problem in detail..."
+                >
+                </textarea>
+              </div>
+
+              <div class="preview-area" id="previewArea">
+                <div class="preview-title">Preview</div>
+                <div class="preview-content" id="previewContent"></div>
+              </div>
+
+              <div class="tips-box">
+                <div class="tips-title">Writing a good question</div>
+                <ul class="tips-list">
+                  <li>
+                    Describe what you've tried and what you expected to happen
+                  </li>
+                  <li>Include details about your goal and context</li>
+                  <li>Show some code if it helps explain your issue</li>
+                  <li>Make sure your question is clear and focused</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-header">
+                <div class="form-title">Tags</div>
+                <div class="form-description">
+                  Add up to 5 tags to describe what your question is about.
+                  Start typing to see suggestions.
+                </div>
+              </div>
+              <div class="form-group">
+                <div class="tags-input-container" id="tagsContainer">
+                  <input
+                    type="text"
+                    class="tags-input"
+                    th:field="*{tags}"
+                    placeholder="Write a tag and press enter"
+                    required="required"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" id="submitBtn">
+                Submit your question
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="right-sidebar">
+        <div class="sidebar-widget">
+          <div class="widget-header">Step 1: Draft your question</div>
+          <div class="widget-content">
+            <div class="step-item">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <div class="step-title">Summarize the problem</div>
+                <div class="step-description">
+                  Include details about your goal and expected outcome.
+                </div>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <div class="step-title">Describe what you've tried</div>
+                <div class="step-description">
+                  Show what you've tried and tell us what you found and what you
+                  expected to find.
+                </div>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <div class="step-title">Show some code</div>
+                <div class="step-description">
+                  When appropriate, share the minimum amount of code others need
+                  to reproduce your problem.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-widget">
+          <div class="widget-header">Have a non-public question?</div>
+          <div class="widget-content">
+            <div
+              style="
+                font-size: 13px;
+                color: #3b4045;
+                line-height: 1.5;
+                margin-bottom: 12px;
+              "
+            >
+              Stack Overflow is for public questions and answers. For private
+              collaboration, try:
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <div
+                  style="
+                    width: 20px;
+                    height: 20px;
+                    background-color: #f48024;
+                    border-radius: 3px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: white;
+                    font-size: 12px;
+                  "
+                >
+                  T
+                </div>
+                <div style="font-size: 13px; color: #0074cc; cursor: pointer">
+                  Stack Overflow for Teams
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <div
+                  style="
+                    width: 20px;
+                    height: 20px;
+                    background-color: #6cbbf7;
+                    border-radius: 3px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: white;
+                    font-size: 12px;
+                  "
+                >
+                  C
+                </div>
+                <div style="font-size: 13px; color: #0074cc; cursor: pointer">
+                  Stack Overflow Chat
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-widget">
+          <div class="widget-header">How to Format</div>
+          <div class="widget-content">
+            <div
+              style="
+                font-size: 12px;
+                color: #6a737c;
+                line-height: 1.5;
+                margin-bottom: 8px;
+              "
+            >
+              Use backticks for
+              <code
+                style="
+                  background-color: #e3e6e8;
+                  padding: 2px 4px;
+                  border-radius: 3px;
+                "
+                >inline code</code
+              >
+            </div>
+            <div
+              style="
+                font-size: 12px;
+                color: #6a737c;
+                line-height: 1.5;
+                margin-bottom: 8px;
+              "
+            >
+              Use triple backticks for code blocks:
+            </div>
+            <div
+              style="
+                background-color: #f6f6f6;
+                padding: 8px;
+                border-radius: 3px;
+                font-family: monospace;
+                font-size: 12px;
+                color: #3b4045;
+              "
+            >
+              ```javascript<br />
+              function hello() {<br />
+              &nbsp;&nbsp;console.log("Hello");<br />
+              }<br />
+              ```
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/footer :: mainFooter}"></div>
+
+    <script>
+      const tagInput = document.querySelector(".tags-input");
+
+      // Create hidden file input for the browse functionality
+      const hiddenInput = document.createElement("input");
+      hiddenInput.type = "file";
+      hiddenInput.accept = "image/*";
+      hiddenInput.style.display = "none";
+      document.body.appendChild(hiddenInput);
+
+      const uploadFile = (file, onSuccess, onFailure) => {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        fetch("/upload-image", {
+          method: "POST",
+          body: formData,
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error("Upload failed");
+            return response.json();
+          })
+          .then((data) => onSuccess(data.location))
+          .catch((error) => onFailure(error.message));
+      };
+
+      tinymce.init({
+        selector: "#bodyEditor",
+        height: 400,
+        plugins: "codesample code link lists table advlist fullscreen",
+        toolbar:
+          "undo redo | bold italic underline | inlinecode codesample | " +
+          "alignleft aligncenter alignright | " +
+          "bullist numlist outdent indent | link soImage | code fullscreen",
+
+        menubar: false,
+        branding: false,
+        statusbar: false,
+        automatic_uploads: true,
+        paste_data_images: false,
+        images_file_types: "jpg,svg,png,gif,webp,jpeg,bmp",
+
+        // FIX 1: Ensure 'code' format wraps inline
+        formats: {
+          code: { inline: "code", split: true },
+        },
+
+        images_upload_handler: (blobInfo, progress) =>
+          new Promise((resolve, reject) => {
+            const file = blobInfo.blob();
+            if (file.size > 2 * 1024 * 1024) {
+              reject({
+                message: "Your image is too large to upload (over 2 MiB)",
+                remove: true,
+              });
+              return;
+            }
+            uploadFile(file, resolve, (msg) =>
+              reject({ message: msg, remove: true })
+            );
+          }),
+
+        setup: function (editor) {
+          // FIX 2: smarter cleanup that respects the cursor
+          const cleanup = () => {
+            const nodes = editor.dom.select("code");
+            const selection = editor.selection.getRng(); // Get current cursor position
+            const startNode = selection ? selection.startContainer : null;
+
+            nodes.forEach((node) => {
+              // Check if cursor is currently inside this node or its children
+              const isCursorInside =
+                node === startNode || node.contains(startNode);
+
+              // Strip zero-width spaces and whitespace
+              const text = node.textContent.replace(/[\u200B\uFEFF]/g, "");
+
+              // Only remove if empty AND the user is NOT currently typing in it
+              if (text.trim().length === 0 && !isCursorInside) {
+                editor.dom.remove(node);
+              }
+            });
+          };
+
+          editor.ui.registry.addToggleButton("inlinecode", {
+            text: "< >",
+            tooltip: "Inline Code",
+            onAction: () => {
+              editor.execCommand("mceToggleFormat", false, "code");
+              editor.focus();
+              // We do NOT call cleanup immediately here, allowing the tag to exist
+            },
+            onSetup: (api) =>
+              editor.on("NodeChange", () =>
+                api.setActive(editor.formatter.match("code"))
+              ),
+          });
+
+          editor.ui.registry.addButton("soImage", {
+            icon: "image",
+            tooltip: "Insert image",
+            onAction: function () {
+              const dialogApi = editor.windowManager.open({
+                title: "Insert image",
+                body: {
+                  type: "panel",
+                  items: [
+                    {
+                      type: "htmlpanel",
+                      html: `
+                        <div style="background-color: #fdf7e2; border: 1px dashed #f1e5bc; padding: 20px; border-radius: 3px; color: #3b4045; font-size: 13px; margin-bottom: 12px; text-align:center;">
+                            <div style="margin-bottom: 8px;">
+                                Images are useful in a post, but <strong>make sure the post is still clear without them.</strong>
+                            </div>
+                            <div style="font-size: 13px; color: #3b4045; margin-bottom: 8px;">
+                                Please <strong style="color: #0074cc; cursor: pointer;">Browse</strong> to upload an image.
+                            </div>
+                            <div style="font-size: 12px; color: #6a737c;">
+                                Supported file types: jpg, png, gif (Max size 2 MiB)
+                            </div>
+                        </div>`,
+                    },
+                    {
+                      type: "button",
+                      name: "browseBtn",
+                      text: "Browse Image",
+                      primary: true,
+                      align: "center",
+                    },
+                  ],
+                },
+                buttons: [{ type: "cancel", text: "Cancel" }],
+                onAction: (api, details) => {
+                  if (details.name === "browseBtn") {
+                    hiddenInput.click();
+                    hiddenInput.onchange = function () {
+                      const file = this.files[0];
+                      if (!file) return;
+                      if (file.size > 2 * 1024 * 1024) {
+                        api.redial({
+                          title: "Insert image",
+                          body: {
+                            type: "panel",
+                            items: [
+                              {
+                                type: "htmlpanel",
+                                html: `<div style="color:red; padding:10px;">File too large (Max 2MB)</div>`,
+                              },
+                              {
+                                type: "button",
+                                name: "browseBtn",
+                                text: "Browse Image",
+                                primary: true,
+                              },
+                            ],
+                          },
+                          buttons: [{ type: "cancel", text: "Cancel" }],
+                        });
+                        this.value = "";
+                        return;
+                      }
+                      api.block("Uploading...");
+                      uploadFile(
+                        file,
+                        (url) => {
+                          editor.insertContent(
+                            `<img src="${url}" alt="${file.name}"/>`
+                          );
+                          api.close();
+                          this.value = "";
+                        },
+                        (errMsg) => {
+                          api.unblock();
+                          alert("Upload failed: " + errMsg);
+                        }
+                      );
+                    };
+                  }
+                },
+              });
+            },
+          });
+
+          // Run cleanup on specific events, but not immediately on button click
+          editor.on("KeyUp NodeChange Blur", cleanup);
+
+          editor.on("Paste", function (e) {
+            const content = (e.clipboardData || window.clipboardData).getData(
+              "text/plain"
+            );
+            if (!content) return;
+            if (content.includes("\n")) {
+              const isInlineCode =
+                editor.formatter.match("code") ||
+                editor.dom.getParent(editor.selection.getNode(), "code");
+              if (isInlineCode) {
+                e.preventDefault();
+                editor.formatter.remove("code");
+                const escapedContent = content
+                  .replace(/&/g, "&amp;")
+                  .replace(/</g, "&lt;")
+                  .replace(/>/g, "&gt;");
+                editor.insertContent(
+                  "<pre><code>" + escapedContent + "</code></pre>"
+                );
+              }
+            }
+          });
+        },
+
+        // FIX 3: Removed 'code:empty { display: none }' so you can see the box before typing
+        content_style: `
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.6; color: #242729; }
+            img { max-width: 100%; height: auto; }
+            ul, ol { padding-left: 40px !important; margin-left: 0 !important; margin-bottom: 10px; }
+            ul { list-style-type: disc; }
+            ol { list-style-type: decimal; }
+
+            code {
+                background-color: #e1ecf4;
+                color: #232629;
+                padding: 2px 4px;
+                border-radius: 3px;
+                font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
+            }
+
+            pre { background-color: #f6f6f6; padding: 10px; border: 1px solid #e3e6e8; border-radius: 3px; margin: 10px 0; }
+            pre code { background-color: transparent; padding: 0; border: none; color: inherit; }
+        `,
+      });
+
+      document.querySelector("form").addEventListener("submit", function (e) {
+        const content = tinymce
+          .get("bodyEditor")
+          .getContent({ format: "text" })
+          .trim();
+        if (content.length === 0) {
+          e.preventDefault();
+          alert("The Body field is required.");
+          tinymce.get("bodyEditor").focus();
+        }
+      });
+
+      if (tagInput) {
+        tagInput.addEventListener("keypress", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

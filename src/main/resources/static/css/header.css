@@ -1,0 +1,191 @@
+.header {
+  background-color: #f8f9f9;
+  border-top: 3px solid #f48024;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-container {
+  max-width: 1264px;
+  margin: 0 auto;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  height: 50px;
+}
+
+.nav-links {
+  display: flex;
+  list-style: none;
+  margin-left: 16px;
+}
+
+.nav-link {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-right: 4px;
+  color: #535a60;
+}
+
+.nav-link:hover {
+  background: #e3e6e8;
+}
+
+.nav-link.active {
+  background: #f1f2f3;
+  font-weight: bold;
+}
+
+.search-container {
+  flex-grow: 1;
+  margin: 0 16px;
+  max-width: 600px;
+  position: relative;
+}
+
+.search-box {
+  width: 100%;
+  padding: 8px 10px 8px 35px; 
+  border: 1px solid #babfc4;
+  border-radius: 3px;
+  font-size: 13px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #838c95;
+  pointer-events: none;
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+}
+
+.icon-btn {
+  border: none;
+  background: none;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.user-avatar {
+  background: #0a95ff;
+  color: white;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.search-hints {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+
+  width: 600px; 
+  max-width: 90vw; 
+  background: white;
+  border: 1px solid #d6d9dc;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 2000;
+  margin-top: 4px;
+  padding: 12px;
+  text-align: left;
+}
+
+.hints-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e3e6e8;
+  padding-bottom: 12px;
+}
+
+.hint-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hint-item {
+  font-size: 13px; 
+  color: #3b4045; 
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hint-code {
+  font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", "Liberation Mono", Menlo, Monaco, Consolas, monospace;
+  color: #232629;
+  background-color: #e3e6e8;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 12px;
+  margin-right: 4px;
+}
+
+.hints-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn-ask-small {
+  background-color: #e1ecf4;
+  color: #39739d;
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-size: 11px;
+  text-decoration: none;
+  border: 1px solid #7aa7c7;
+}
+
+.btn-ask-small:hover {
+  background-color: #b3d3ea;
+}
+
+.search-help-link {
+  font-size: 11px;
+  color: #0074cc;
+  text-decoration: none;
+}
+
+.search-help-link:hover {
+  text-decoration: underline;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  margin-right: 10px;
+  text-decoration: none;
+}
+
+.logo-icon {
+  color: #f48225;
+  font-size: 32px;
+  margin-right: 5px;
+}
+
+.logo-text {
+  font-size: 28px;
+  font-weight: 400;
+  color: #222;
+}
+
+.logo-text span {
+  font-weight: 700;
+}
