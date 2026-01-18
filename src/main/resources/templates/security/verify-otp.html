@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OTP Verificatio</title>
+    <link rel="stylesheet" th:href="@{/css/verify-otp.css}">
+</head>
+<body>
+<div>
+    <form th:action="@{/auth/createuser}" method="post">
+
+        <p th:if="${error}" th:text="${error}"></p>
+
+        <input type="hidden" name="email" th:value="${email}" />
+
+        <p>Check your email for OTP <strong th:text="${email}"></strong></p>
+        <input type="text" name="otp" th:value="${otp}" placeholder="Enter OTP" required />
+
+        <button type="submit">Verify</button>
+
+    </form>
+</div>
+</body>
+</html>
