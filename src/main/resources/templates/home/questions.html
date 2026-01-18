@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stack Overflow Clone</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" th:href="@{/css/questions.css}">
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+<div class="main-container">
+  <!-- Left Sidebar -->
+  <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='questions')}"></div>
+
+  <main class="content">
+    <div class="content-header">
+      <h1 class="page-title"
+          th:text="${searchQuery != null} ? 'Search Results' : 'Most active questions'">
+      </h1>
+
+      <div th:if="${searchQuery != null}" style="margin-bottom: 15px; color: #6a737c;">
+        Results for <span th:text="${searchQuery}" style="font-weight: bold;"></span>
+      </div>
+
+      <a class="ask-btn" href="/post/askQuestion">Ask Question</a>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stats">
+<!--        <span class="stat-count">7</span> questions-->
+      </div>
+
+      <div class="filter-toolbar" style="position: relative;">
+        <div class="btn-group" style="position: relative;">
+          <a th:href="@{/questions/newest}" class="filter-btn active">Newest</a>
+          <a th:href="@{/questions/active}" class="filter-btn">Active</a>
+<!--          <button class="filter-btn">-->
+<!--            Bountied <span class="badge">7</span>-->
+<!--          </button>-->
+          <a th:href="@{/questions/unanswered}" class="filter-btn">Unanswered</a>
+
+          <button class="filter-btn" id="moreBtn">
+            More <i class="fas fa-caret-down"></i>
+          </button>
+
+          <div class="more-dropdown" id="moreDropdown">
+            <ul>
+              <li><a href="#">Frequent</a></li>
+              <li><a th:href="@{/questions/score}">Score</a></li>
+              <li><a href="#">Trending</a></li>
+              <li><a th:href="@{/questions/week}">Week</a></li>
+              <li><a th:href="@{/questions/month}">Month</a></li>
+              <li class="separator"></li>
+              <li class="disabled">Unanswered (my tags)</li>
+              <li class="separator"></li>
+              <li class="header">CUSTOM FILTERS</li>
+              <li><a href="#">Create a custom filter</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <button class="filter-btn-icon" id="filterBtn" type="button">
+          <i class="fas fa-filter"></i> Filter
+        </button>
+
+        <form class="filter-dropdown" id="filterDropdown" action="/search" method="get">
+          <div class="filter-grid">
+            <div class="filter-column">
+              <h4>Filter by</h4>
+              <label><input type="checkbox" name="no_answers"> No answers</label>
+              <label><input type="checkbox" name="no_accepted"> No accepted answer</label>
+              <label><input type="checkbox" name="has_bounty"> Has bounty</label>
+            </div>
+
+            <div class="filter-column">
+              <h4>Sorted by</h4>
+              <label><input type="radio" name="sort" value="newest" checked> Newest</label>
+              <label><input type="radio" name="sort" value="recent"> Recent activity</label>
+              <label><input type="radio" name="sort" value="votes"> Highest score</label>
+              <label><input type="radio" name="sort" value="frequent"> Most frequent</label>
+            </div>
+
+            <div class="filter-column">
+              <h4>Tagged with</h4>
+              <label><input type="radio" name="tag_mode" value="watched" checked> My watched tags</label>
+              <label><input type="radio" name="tag_mode" value="specified"> The following tags:</label>
+              <input type="text" class="tag-input" name="tags" placeholder="e.g. javascript or python">
+            </div>
+          </div>
+
+          <div class="filter-footer">
+            <button type="submit" class="btn-apply">Apply filter</button>
+            <button type="button" class="btn-cancel" id="closeFilterBtn">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="questions-list">
+      <div th:each="question : ${listOfQuestions}" class="question-item">
+        <div class="question-stats">
+          <div class="stat-box">
+            <span class="stat-number" th:text="${question.voteCount}">0</span>
+            votes
+          </div>
+          <div class="stat-box"
+               th:classappend="${question.hasAcceptedAnswer} ? 'status-accepted'
+                         : (${question.answersCount > 0} ? 'status-answered' : '')">
+            <span class="stat-number" th:text="${question.answersCount}">0</span>
+            answers
+          </div>
+          <div class="stat-box">
+            <span class="stat-number" th:text="${question.viewCount}">0</span>
+            views
+          </div>
+        </div>
+        <div class="question-content">
+          <h3 class="question-title">
+            <a th:href="@{/post/view/{id}(id=${question.id})}"
+               th:text="${question.title} + (${question.status == 'CLOSED'} ? ' [CLOSED]' : '')">
+            </a>
+          </h3>
+          <small class="question-excerpt" th:text="${question.excerpt.replaceAll('<[^>]*>', '')}"></small>
+          <div class="question-meta">
+            <div class="question-tags">
+                           <span class="tag"
+                                 th:each="tagName : ${question.tags}"
+                                 th:text="${tagName}">
+                           </span>
+            </div>
+            <div class="question-user">
+                           <span class="user-time">
+                           asked •
+                           </span>
+              <span style="color:#0074cc"
+                    th:text="${question.author.name}">
+                           </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside class="right-sidebar">
+    <div class="widget">
+      <div class="widget-header">Hot Network Questions</div>
+      <div class="widget-content">
+        <div class="hot-network-item">
+          <div class="hot-network-icon"></div>
+          <div class="hot-network-title">Why is my Python loop running slower after the first iteration?</div>
+        </div>
+        <div class="hot-network-item">
+          <div class="hot-network-icon"></div>
+          <div class="hot-network-title">How to center a div vertically and horizontally?</div>
+        </div>
+        <div class="hot-network-item">
+          <div class="hot-network-icon"></div>
+          <div class="hot-network-title">What's the difference between git pull and git fetch?</div>
+        </div>
+        <div class="hot-network-item">
+          <div class="hot-network-icon"></div>
+          <div class="hot-network-title">How to remove a commit from remote repository?</div>
+        </div>
+      </div>
+    </div>
+    <div class="widget">
+      <div class="widget-header">Popular Tags</div>
+      <div class="widget-content">
+        <div class="tag-list">
+          <div class="tag-large">
+            javascript
+            <span class="tag-count">2.1M</span>
+          </div>
+          <div class="tag-large">
+            python
+            <span class="tag-count">1.8M</span>
+          </div>
+          <div class="tag-large">
+            java
+            <span class="tag-count">1.5M</span>
+          </div>
+          <div class="tag-large">
+            reactjs
+            <span class="tag-count">850k</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+<div th:replace="~{fragments/footer :: mainFooter}"></div>
+<script>
+  document.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', function () {
+          document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+          this.classList.add('active');
+      });
+  });
+
+  document.querySelectorAll('.sidebar-item').forEach(item => {
+      item.addEventListener('click', function () {
+          document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+          this.classList.add('active');
+      });
+  });
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', function () {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+      });
+  });
+
+  // Filter Menu Logic
+    const filterBtn = document.getElementById('filterBtn');
+    const filterDropdown = document.getElementById('filterDropdown');
+    const closeFilterBtn = document.getElementById('closeFilterBtn');
+
+    // 1. Toggle Menu on Button Click
+    filterBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent click from closing immediately
+        filterDropdown.classList.toggle('show');
+
+        // Optional: Toggle active state style on the filter button
+        if(filterDropdown.classList.contains('show')) {
+            filterBtn.style.backgroundColor = '#e3e6e8';
+        } else {
+            filterBtn.style.backgroundColor = '#e1ecf4';
+        }
+    });
+
+    // 2. Close when clicking the "Cancel" button
+    closeFilterBtn.addEventListener('click', () => {
+        filterDropdown.classList.remove('show');
+        filterBtn.style.backgroundColor = '#e1ecf4';
+    });
+
+    // 3. Close when clicking OUTSIDE the menu
+    document.addEventListener('click', (e) => {
+        if (!filterDropdown.contains(e.target) && !filterBtn.contains(e.target)) {
+            filterDropdown.classList.remove('show');
+            filterBtn.style.backgroundColor = '#e1ecf4';
+        }
+    });
+
+  const moreBtn = document.getElementById('moreBtn');
+    const moreDropdown = document.getElementById('moreDropdown');
+
+    moreBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+
+        // Close the other filter menu if open
+        filterDropdown.classList.remove('show');
+        filterBtn.style.backgroundColor = '#e1ecf4';
+
+        // Toggle this menu
+        moreDropdown.classList.toggle('show');
+
+        // Highlight button when active
+        if(moreDropdown.classList.contains('show')) {
+            moreBtn.classList.add('active');
+        } else {
+            moreBtn.classList.remove('active');
+        }
+    });
+
+    // Close menus when clicking outside
+    document.addEventListener('click', (e) => {
+        // Close Filter Dropdown
+        if (!filterDropdown.contains(e.target) && !filterBtn.contains(e.target)) {
+            filterDropdown.classList.remove('show');
+            filterBtn.style.backgroundColor = '#e1ecf4';
+        }
+
+        // Close More Dropdown
+        if (!moreDropdown.contains(e.target) && !moreBtn.contains(e.target)) {
+            moreDropdown.classList.remove('show');
+            moreBtn.classList.remove('active'); // Remove highlight if it wasn't the active tab
+        }
+    });
+</script>
+</body>
+</html>
