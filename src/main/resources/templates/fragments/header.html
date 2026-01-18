@@ -1,0 +1,96 @@
+<th:block th:fragment="mainHeader"
+          xmlns:th="http://www.w3.org/1999/xhtml"
+          xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <link rel="stylesheet" th:href="@{/css/header.css}">
+
+    <header class="header">
+        <nav class="nav-container">
+
+            <a th:href="@{/}" class="logo">
+                <i class="fab fa-stack-overflow logo-icon"></i>
+                <div class="logo-text">stack<span>overflow</span></div>
+            </a>
+
+            <ul class="nav-links">
+                <li class="nav-link active"><a th:href="@{/}">Home</a></li>
+                <!--                <li class="nav-link">Products</li>-->
+                <!--                <li class="nav-link">For Teams</li>-->
+            </ul>
+
+            <form th:action="@{/questions/search}" method="get" class="search-container" id="searchForm">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text"
+                       name="q"
+                       class="search-box"
+                       id="searchInput"
+                       placeholder="Search..."
+                       th:value="${searchQuery}"
+                       autocomplete="off">
+
+                <div class="search-hints" id="searchHints">
+                    <div class="hints-grid">
+                        <div class="hint-column">
+                            <div class="hint-item"><span class="hint-code">[tag]</span> search within a tag</div>
+                            <!--                            <div class="hint-item"><span class="hint-code">user:1234</span> search by author</div>-->
+                            <div class="hint-item"><span class="hint-code">"words here"</span> exact phrase</div>
+                            <!--                            <div class="hint-item"><span class="hint-code">collective:"Name"</span> collective content</div>-->
+                        </div>
+                        <!--                        <div class="hint-column">-->
+                        <!--                            <div class="hint-item"><span class="hint-code">answers:0</span> unanswered questions</div>-->
+                        <!--                            <div class="hint-item"><span class="hint-code">score:3</span> posts with a 3+ score</div>-->
+                        <!--                            <div class="hint-item"><span class="hint-code">is:question</span> type of post</div>-->
+                        <!--                            <div class="hint-item"><span class="hint-code">isaccepted:yes</span> search within status</div>-->
+                        <!--                        </div>-->
+                    </div>
+                    <!--                    <div class="hints-footer">-->
+                    <!--                        <a th:href="@{/post/askQuestion}" class="btn-ask-small">Ask a question</a>-->
+                    <!--                        <a href="#" class="search-help-link">Search help</a>-->
+                    <!--                    </div>-->
+                </div>
+            </form>
+
+            <div class="user-menu">
+                <button class="icon-btn"><i class="fas fa-bell"></i></button>
+                <div class="user-avatar">
+                    <a th:href="@{/profile}">JS</a>
+                </div>
+            </div>
+
+            <div>
+                <p sec:authorize="isAuthenticated()">
+                    <span sec:authentication="name"></span><br>
+                </p>
+            </div>
+
+            <div sec:authorize="isAuthenticated()">
+                <form th:action="@{/logout}" method="POST">
+                    <input type="submit" value="Logout"/>
+                </form>
+            </div>
+
+            <div sec:authorize="isAnonymous()">
+                <form th:action="@{/auth/login}" method="POST">
+                    <input type="submit" value="Login"/>
+                </form>
+            </div>
+        </nav>
+    </header>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const searchHints = document.getElementById('searchHints');
+
+        // Show hints on focus
+        searchInput.addEventListener('focus', () => {
+            searchHints.style.display = 'block';
+        });
+
+        // Hide hints when clicking outside
+        document.addEventListener('click', (e) => {
+            const isClickInside = searchInput.contains(e.target) || searchHints.contains(e.target);
+            if (!isClickInside) {
+                searchHints.style.display = 'none';
+            }
+        });
+    </script>
+</th:block>

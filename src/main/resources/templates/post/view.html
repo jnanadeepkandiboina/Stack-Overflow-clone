@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${question.title} + ' - Stack Overflow Clone'"></title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/view.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/stackoverflow-light.min.css">
+
+    <script src="https://cdn.tiny.cloud/1/3y1mszpkp5dtdaj9hld36n6fcs8c10rjgelwglj08sn9ag43/tinymce/7/tinymce.min.js" referrerpolicy="origin"></script>
+    <style>
+        .save-toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #2d2d2d;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            z-index: 9999;
+        }
+
+        .save-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container">
+    <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='questions')}"></div>
+
+    <div class="main-content">
+        <div class="question-header">
+            <h1 class="question-title" th:text="${question.title} + (${question.status == 'CLOSED'} ? ' [CLOSED]' : '')"></h1>
+            <a class="ask-btn" href="/post/askQuestion">Ask Question</a>
+        </div>
+
+        <div class="question-stats-bar">
+            <div class="stat-item"><span>Asked</span><strong th:text="${question.askedAgo}"></strong></div>
+            <div class="stat-item"><span>Modified</span><strong th:text="${question.modifiedAgo}"></strong></div>
+            <div class="stat-item"><span>Viewed</span><strong th:text="${question.viewCount} + ' times'"></strong></div>
+        </div>
+
+        <div class="alert alert-warning" style="background: #fdf7e2; border: 1px solid #f1e5bc; padding: 16px; margin-bottom: 24px; color: #3b4045;" th:if="${question.status == 'CLOSED'}">
+            <strong>This question is closed.</strong> It is not accepting new answers.
+        </div>
+
+        <div class="question-content">
+            <div class="vote-section">
+                <a href="#" class="vote-btn vote-up"
+                   th:onclick="${isLoggedIn} ? 'castPostVote(event, ' + ${question.id} + ', ' + ${question.author.id} + ', \'up\', this)' : 'redirectToLogin(event)'"
+                   th:classappend="${question.userVote == 'UPVOTE'} ? 'active' : ''">
+                    <i class="fas fa-caret-up"></i>
+                </a>
+                <div class="vote-count" th:text="${question.voteCount}">0</div>
+                <a href="#" class="vote-btn vote-down"
+                   th:onclick="${isLoggedIn} ? 'castPostVote(event, ' + ${question.id} + ', ' + ${question.author.id} + ', \'down\', this)' : 'redirectToLogin(event)'"
+                   th:classappend="${question.userVote == 'DOWNVOTE'} ? 'active' : ''">
+                    <i class="fas fa-caret-down"></i>
+                </a>
+                <div class="bookmark-btn"
+                     th:if="${isLoggedIn}"
+                     th:onclick="|toggleSave(event, ${question.id}, this)|">
+                    <i class="fa-bookmark"
+                       th:classappend="${question.saved} ? 'fas' : 'far'">
+                    </i>
+                </div>
+            </div>
+
+            <div class="question-body">
+                <div class="question-text"><div th:utext="${question.body}"></div></div>
+                <div class="tags"><span class="tag" th:each="t : ${question.tags}" th:text="${t}"></span></div>
+
+                <div class="question-actions">
+                    <div class="action-buttons">
+                        <button class="action-btn">Share</button>
+                        <button class="action-btn">
+                            <a th:href="@{/post/close/{id}(id=${question.id})}"
+                               th:text="${question.status == 'CLOSED' ? 'Reopen' : 'Close'}"
+                               style="text-decoration:none; color:inherit;">
+                            </a>
+                        </button>
+                        <button class="action-btn">Follow</button>
+                        <button class="action-btn">
+                            <a class="action-btn" th:href="@{/post/edit/{id}(id=${question.id})}">Edit</a>
+                        </button>
+                        <button class="action-btn">
+                            <a th:href="@{/post/delete/{id}(id=${question.id})}">Delete</a>
+                        </button>
+                    </div>
+                    <div class="answer-meta">
+                        <span class="answer-author" th:text="${question.author.name}"></span>
+                        <span class="reputation-score"
+                              th:id="'rep-score-' + ${question.id}"
+                              th:text="${question.author.reputation}"
+                              style="font-weight: bold; color: #555;">
+                        </span>
+                        <span class="answer-date"
+                              th:text="${#temporals.format(question.createdAt, 'dd MMM yyyy HH:mm')}">
+                        </span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="question-comment-section">
+                        <div th:if="${questionCommentList != null and !#lists.isEmpty(questionCommentList)}">
+                            <div th:each="comment : ${questionCommentList}">
+                                <div th:insert="~{::commentThread(comment=${comment}, level=${0}, allowReply=${false})}"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="question-comment-button">
+                        <button type="button" class="action-btn" onclick="toggleComments()"><i class="fa-regular fa-comment"></i> Add Comment on Question</button>
+                    </div>
+                    <div id="question-comment-form" style="display: none;">
+                        <form method="post" th:action="@{/comment/saveOrUpdate}">
+                            <input type="hidden" name="id" value="0">
+                            <input type="hidden" name="postId" th:value="${question.id}"/>
+                            <input type="hidden" name="redirectId" th:value="${question.id}"/>
+                            <input type="text" name="content" minlength="2" required/>
+                            <button type="submit">Comment</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h3 th:text="${question.answersCount} + ' Answers'"></h3>
+        <div class="answers-list">
+            <div class="answer-item" th:each="a : ${answers}" th:attr="id=|answer-${a.id}|">
+                <div class="vote-section">
+                    <a href="#" class="vote-btn vote-up"
+                       th:onclick="'castPostVote(event, ' + ${a.id} + ', ' + ${a.author.id} + ', \'up\', this)'"
+                       th:classappend="${a.userVote == 'UPVOTE'} ? 'active' : ''">
+                        <i class="fas fa-caret-up"></i>
+                    </a>
+                    <div class="vote-count" th:text="${a.voteCount}">0</div>
+                    <a href="#" class="vote-btn vote-down"
+                       th:onclick="'castPostVote(event, ' + ${a.id} + ', ' + ${a.author.id} + ', \'down\', this)'"
+                       th:classappend="${a.userVote == 'DOWNVOTE'} ? 'active' : ''">
+                        <i class="fas fa-caret-down"></i>
+                    </a>
+
+                    <div class="accept-section" style="margin-top: 10px;">
+                        <a href="#"
+                           th:if="${currentUserId != null and question.authorId != null and currentUserId == question.authorId}"
+                           th:onclick="'acceptAnswer(event, ' + ${a.id} + ', this)'"
+                           class="accept-btn"
+                           th:classappend="${a.acceptedAnswer} ? 'accepted' : ''"
+                           title="Accept this answer">
+                            <i class="fas fa-check"></i>
+                        </a>
+
+                        <span th:if="${(currentUserId == null or currentUserId != question.authorId) and a.acceptedAnswer}"
+                              class="accept-btn accepted"
+                              title="The question owner accepted this as the best answer">
+                            <i class="fas fa-check"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="answer-content">
+                    <div class="answer-body" th:utext="${a.body}"></div>
+                    <div class="answer-meta">
+                        <div class="answer-actions">
+                            <div class="answer-comment-button">
+                                <button type="button" class="action-btn" th:onclick="|toggleAnswerCommentForm(${a.id})|">Comment</button>
+                            </div>
+                            <div th:id="'answer-comment-form-' + ${a.id}" style="display:none;">
+                                <form method="post" th:action="@{/comment/saveOrUpdate}">
+                                    <input type="hidden" name="id" value="0"/>
+                                    <input type="hidden" name="postId" th:value="${a.id}"/>
+                                    <input type="hidden" name="redirectId" th:value="${question.id}"/>
+                                    <input type="text" name="content" placeholder="Write comment" required/>
+                                    <button type="submit" class="action-btn">Comment</button>
+                                </form>
+                            </div>
+                            <button class="action-btn" th:onclick="|editAnswer(${a.id})|">Edit</button>
+                            <form th:action="@{/answer/delete/{id}(id=${a.id})}" method="post" style="display:inline;">
+                                <input type="hidden" name="questionId" th:value="${question.id}">
+                                <button type="submit" class="action-btn">Delete</button>
+                            </form>
+                        </div>
+                        <div class="answer-info">
+                            <span class="answer-author" th:text="${a.author.name}"></span>
+                            <span class="reputation-score"
+                                  th:id="'rep-score-' + ${a.id}"
+                                  th:text="${a.author.reputation}"
+                                  style="font-weight: bold; color: #555;">
+                            </span>
+                            <span class="answer-date"
+                                  th:text="${#temporals.format(a.createdAt, 'dd MMM yyyy HH:mm')}">
+                            </span>
+                        </div>
+                    </div>
+                    <div class="answer-comments" th:if="${a.comments != null}">
+                        <div th:each="comment : ${a.comments}">
+                            <div th:insert="~{::commentThread(comment=${comment}, level=${0}, allowReply=${true})}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="your-answer-section" th:if="${question.status != 'CLOSED'}">
+            <h2 class="your-answer-title">Your Answer</h2>
+            <form id="answerForm" method="post" th:action="@{/answer/saveOrUpdate}">
+                <input type="hidden" name="id" value="0">
+                <input type="hidden" name="questionId" th:value="${question.id}"/>
+                <textarea id="bodyEditor" name="body" class="form-textarea" placeholder="Describe your answer in detail..."></textarea>
+                <button type="submit" id="answerSubmitBtn" class="submit-btn">Post Your Answer</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="right-sidebar">
+        <div class="sidebar-widget">
+            <div class="widget-header">Related Questions</div>
+            <div class="widget-content">
+                <div class="related-question"><div class="related-title">Spring Cloud Gateway routing not working</div><div class="related-stats">12 votes • 3 answers</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="commentThread(comment, level, allowReply)">
+    <div class="comment-block" th:if="${comment != null}">
+        <div style="display: flex; gap: 10px;">
+            <div class="comment-vote-section">
+                <div class="comment-vote-count" th:text="${comment.voteCount > 0 ? comment.voteCount : ''}"></div>
+                <i class="fas fa-chevron-up comment-upvote-btn"
+                   th:onclick="|castCommentVote(event, ${comment.id}, this)|"
+                   th:classappend="${comment.userVoted} ? 'voted' : ''">
+                </i>
+            </div>
+            <div style="flex: 1;">
+                <div class="comment-header">
+                    <span class="author" th:text="${comment.authorName}"></span>
+                    <span class="comment-time"
+                          th:text="${#temporals.format(comment.createdAt, 'dd MMM yyyy HH:mm')}">
+                    </span>
+                </div>
+
+                <div class="comment-body" th:id="'comment-text-' + ${comment.id}" th:text="${comment.content}"></div>
+                <div class="comment-footer">
+                    <button class="link-btn"
+                            th:onclick="|showReplyForm(${comment.id})|"
+                            th:if="${allowReply} and ${level < 2}">Reply</button>
+
+                    <button class="link-btn" th:onclick="|editComment(${comment.id})|">Edit</button>
+                    <form th:action="@{/comment/delete/{id}(id=${comment.id})}" method="post" style="display:inline;">
+                        <input type="hidden" name="redirectId" th:value="${question.id}">
+                        <button class="link-btn delete-btn" type="submit">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <form th:id="'replyForm-' + ${comment.id}" class="reply-form" style="display:none" method="post" th:action="@{/comment/saveOrUpdate}">
+            <input type="hidden" name="id" value="0"/>
+            <input type="hidden" name="postId" th:value="${question.id}"/>
+            <input type="hidden" name="redirectId" th:value="${question.id}"/>
+            <input type="hidden" name="parentId" th:value="${comment.id}"/>
+            <input class="reply-input" type="text" name="content" placeholder="Write a reply..." required/>
+            <button class="reply-submit">Submit</button>
+        </form>
+        <div class="children" th:if="${comment.replies != null}">
+            <div th:each="child : ${comment.replies}">
+                <div th:insert="~{::commentThread(comment=${child}, level=${level + 1}, allowReply=${allowReply})}"></div>
+            </div>
+        </div>
+    </div>
+</th:block>
+<div id="save-toast" class="save-toast"></div>
+
+<div th:replace="~{fragments/footer :: mainFooter}"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+    hljs.highlightAll();
+
+    // 1. Image Upload Helper
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'file';
+    hiddenInput.accept = 'image/*';
+    hiddenInput.style.display = 'none';
+    document.body.appendChild(hiddenInput);
+
+    const uploadFile = (file, onSuccess, onFailure) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        fetch('/upload-image', { method: 'POST', body: formData })
+        .then(response => { if (!response.ok) throw new Error('Upload failed'); return response.json(); })
+        .then(data => onSuccess(data.location))
+        .catch(error => onFailure(error.message));
+    };
+
+    // 2. TinyMCE Initialization
+    tinymce.init({
+        selector: '#bodyEditor',
+        height: 350,
+        plugins: 'codesample code link lists table advlist fullscreen',
+        toolbar: 'undo redo | bold italic underline | inlinecode codesample | ' +
+                 'alignleft aligncenter alignright | bullist numlist outdent indent | ' +
+                 'link soImage | code fullscreen',
+
+        menubar: false,
+        branding: false,
+        statusbar: false,
+        automatic_uploads: true,
+        paste_data_images: false,
+        images_file_types: "jpg,svg,png,gif,webp,jpeg,bmp",
+
+        formats: {
+            code: { inline: 'code', split: true }
+        },
+
+        images_upload_handler: (blobInfo, progress) => new Promise((resolve, reject) => {
+            const file = blobInfo.blob();
+            if (file.size > 2 * 1024 * 1024) { reject({ message: 'Too large', remove: true }); return; }
+            uploadFile(file, resolve, (msg) => reject({ message: msg, remove: true }));
+        }),
+
+        setup: function (editor) {
+            const cleanup = () => {
+                const nodes = editor.dom.select('code');
+                const selection = editor.selection.getRng();
+                const startNode = selection ? selection.startContainer : null;
+
+                nodes.forEach(node => {
+                    const isCursorInside = node === startNode || node.contains(startNode);
+                    const text = node.textContent.replace(/[\u200B\uFEFF]/g, '');
+                    if (text.trim().length === 0 && !isCursorInside) {
+                        editor.dom.remove(node);
+                    }
+                });
+            };
+
+            editor.ui.registry.addToggleButton('inlinecode', {
+                text: '< >',
+                tooltip: 'Inline Code',
+                onAction: () => {
+                    editor.execCommand('mceToggleFormat', false, 'code');
+                    editor.focus();
+                },
+                onSetup: api => editor.on('NodeChange', () => api.setActive(editor.formatter.match('code')))
+            });
+
+            editor.ui.registry.addButton('soImage', {
+                icon: 'image',
+                tooltip: 'Insert image',
+                onAction: function () {
+                    const dialogApi = editor.windowManager.open({
+                        title: 'Insert image',
+                        body: {
+                            type: 'panel',
+                            items: [
+                                { type: 'htmlpanel', html: '<div style="padding:10px;">Supported types: jpg, png, gif (Max 2MB)</div>' },
+                                { type: 'button', name: 'browseBtn', text: 'Browse Image', primary: true }
+                            ]
+                        },
+                        buttons: [{ type: 'cancel', text: 'Cancel' }],
+                        onAction: (api, details) => {
+                            if (details.name === 'browseBtn') {
+                                hiddenInput.click();
+                                hiddenInput.onchange = function() {
+                                    const file = this.files[0];
+                                    if (!file) return;
+                                    api.block('Uploading...');
+                                    uploadFile(file,
+                                        (url) => { editor.insertContent(`<img src="${url}" alt="${file.name}"/>`); api.close(); this.value = ''; },
+                                        (errMsg) => { api.unblock(); alert("Upload failed: " + errMsg); }
+                                    );
+                                };
+                            }
+                        }
+                    });
+                }
+            });
+
+            editor.on('KeyUp NodeChange Blur', cleanup);
+
+            editor.on('Paste', function(e) {
+                const content = (e.clipboardData || window.clipboardData).getData('text/plain');
+                if (!content) return;
+                if (content.includes('\n')) {
+                    const isInlineCode = editor.formatter.match('code') || editor.dom.getParent(editor.selection.getNode(), 'code');
+                    if (isInlineCode) {
+                        e.preventDefault();
+                        editor.formatter.remove('code');
+                        const escapedContent = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                        editor.insertContent('<pre><code>' + escapedContent + '</code></pre>');
+                    }
+                }
+            });
+        },
+
+        content_style: `
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #232629; }
+            img { max-width: 100%; height: auto; }
+            code { background-color: #e1ecf4; color: #232629; padding: 2px 4px; border-radius: 3px; font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace; font-size: 13px; }
+            pre { background-color: #f6f6f6; border: 1px solid #e3e6e8; padding: 12px; border-radius: 5px; margin: 10px 0; }
+            pre code { background-color: transparent; padding: 0; border: none; color: inherit; }
+        `
+    });
+
+    // 3. Post Voting (FIXED: Number conversion and alerts)
+    async function castPostVote(event, postId, postAuthorId, voteType, btnElement) {
+        event.preventDefault();
+
+        // Safe type conversion for comparison
+        const CURRENT_USER_ID = Number([[${currentUserId}]] || -1);
+        const AUTHOR_ID = Number(postAuthorId);
+
+        if (CURRENT_USER_ID === AUTHOR_ID) {
+            alert("You cannot vote on your own post");
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/vote/${postId}?voteType=${voteType}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (!response.ok) {
+                // Get error message from backend
+                const errorMsg = await response.text();
+                throw new Error(errorMsg || `Vote failed: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const voteSection = btnElement.closest('.vote-section');
+            voteSection.querySelector('.vote-count').textContent = data.newVoteCount;
+            const upBtn = voteSection.querySelector('.vote-up');
+            const downBtn = voteSection.querySelector('.vote-down');
+            upBtn.classList.remove('active');
+            downBtn.classList.remove('active');
+
+            if (data.userVoteStatus === 'UPVOTE') upBtn.classList.add('active');
+            else if (data.userVoteStatus === 'DOWNVOTE') downBtn.classList.add('active');
+
+            const repSpan = document.getElementById(`rep-score-${postId}`);
+            if (repSpan) repSpan.textContent = data.authorReputation;
+
+        } catch (error) {
+            console.error("Post Vote Error:", error);
+            alert(error.message); // Alert the user
+        }
+    }
+
+    // 4. Comment Voting
+    async function castCommentVote(event, commentId, btnElement) {
+        event.preventDefault();
+        const voteCountContainer = btnElement.previousElementSibling;
+        try {
+            const response = await fetch(`/comment/api/vote/${commentId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            if (!response.ok) {
+                const errorMessage = await response.text();
+                throw new Error(errorMessage || "Vote failed");
+            }
+            const data = await response.json();
+            if (data.voted) btnElement.classList.add('voted');
+            else btnElement.classList.remove('voted');
+            voteCountContainer.innerText = data.voteCount > 0 ? data.voteCount : '';
+        } catch (error) { console.error("Comment Vote Error:", error); alert(error.message); }
+    }
+
+    // 5. Accept Answer Logic
+    async function acceptAnswer(event, answerId, btnElement) {
+        event.preventDefault();
+        try {
+            const response = await fetch(`/answer/accept/${answerId}`, { method: 'POST' });
+            if (!response.ok) throw new Error("Failed");
+            const data = await response.json();
+            const isCurrentlyAccepted = btnElement.classList.contains('accepted');
+            document.querySelectorAll('.accept-btn').forEach(btn => {
+                btn.classList.remove('accepted');
+            });
+            if (!isCurrentlyAccepted) {
+                btnElement.classList.add('accepted');
+            }
+            const repSpan = document.getElementById(`rep-score-${answerId}`);
+            if (repSpan) repSpan.textContent = data.answerAuthorReputation;
+        } catch (error) {
+            console.error(error);
+            alert("Something went wrong. Ensure you are the question author.");
+        }
+    }
+
+    // 6. Helpers
+    function toggleComments() {
+        const el = document.getElementById("question-comment-form");
+        el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+    function toggleAnswerCommentForm(id) {
+        const el = document.getElementById("answer-comment-form-" + id);
+        el.style.display = el.style.display === "none" ? "block" : "none";
+    }
+
+    // --- FIX FOR EDITING VS REPLYING (Updated Logic) ---
+    function showReplyForm(id) {
+        const form = document.getElementById("replyForm-" + id);
+        form.style.display = (form.style.display === "none") ? "block" : "none";
+
+        // Reset to "Reply Mode"
+        form.querySelector("input[name='id']").value = 0; // New ID (Create)
+        form.querySelector("input[name='content']").value = "";
+
+        // ENABLE parentId (Because we are replying)
+        const parentIdField = form.querySelector("input[name='parentId']");
+        if(parentIdField) {
+            parentIdField.disabled = false;
+            parentIdField.value = id;
+        }
+    }
+
+    function editComment(id) {
+        const form = document.getElementById("replyForm-" + id);
+        form.style.display = "block";
+
+        // Set to "Edit Mode"
+        form.querySelector("input[name='id']").value = id; // Existing ID (Update)
+
+        // DISABLE parentId (Because we are editing the comment itself, not nesting)
+        const parentIdField = form.querySelector("input[name='parentId']");
+        if(parentIdField) {
+            parentIdField.disabled = true;
+        }
+
+        const text = document.getElementById("comment-text-" + id).innerText.trim();
+        form.querySelector("input[name='content']").value = text;
+    }
+
+    function editAnswer(id){
+        document.querySelector("#answerForm input[name='id']").value = id;
+        const html = document.querySelector(`#answer-${id} .answer-body`).innerHTML;
+        tinymce.get("bodyEditor").setContent(html);
+        document.getElementById("answerSubmitBtn").innerText = "Update Answer";
+        document.getElementById("answerForm").scrollIntoView({ behavior: "smooth" });
+    }
+    function redirectToLogin(event) { event.preventDefault(); window.location.href = "/login"; }
+
+    document.getElementById("answerForm").addEventListener("submit", function (e) {
+        tinymce.triggerSave();
+        const content = tinymce.get("bodyEditor").getContent();
+        const cleanContent = content.replace(/<code[^>]*>(\s|&nbsp;|[\u200B\uFEFF])*<\/code>/gi, "");
+        tinymce.get("bodyEditor").setContent(cleanContent);
+        const editorText = tinymce.get("bodyEditor").getContent({ format: "text" }).trim();
+        if (editorText.length === 0 && !tinymce.get("bodyEditor").getContent().includes('<img')) {
+            e.preventDefault();
+            alert("Answer cannot be empty!");
+        }
+    });
+
+    async function toggleSave(event, postId, el) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        try {
+            const response = await fetch(`/api/posts/${postId}/save-toggle`, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+
+            if (!response.ok) throw new Error("Request failed");
+
+            const data = await response.json();
+            const icon = el.querySelector("i");
+
+            if (data.saved) {
+                icon.classList.remove("far");
+                icon.classList.add("fas");
+                showSaveToast("Question saved");
+            } else {
+                icon.classList.remove("fas");
+                icon.classList.add("far");
+                showSaveToast("Removed from saved");
+            }
+
+        } catch (err) {
+            console.error(err);
+            showSaveToast("Please login to save questions");
+        }
+    }
+
+    function showSaveToast(message) {
+        const toast = document.getElementById("save-toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+
+        setTimeout(() => {
+            toast.classList.remove("show");
+        }, 2000);
+    }
+</script>
+</body>
+</html>

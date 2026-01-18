@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stack Overflow Clone</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/tags.css}">
+</head>
+<body>
+    <div th:replace="~{fragments/header :: mainHeader}"></div>
+    <div class="main-container">
+        <!-- Left Sidebar -->
+        <div th:replace="~{fragments/sidebar :: mainSidebar(activeTab='tags')}"></div>
+
+        <main class="content">
+            <div class="content-header">
+                <h1 class="page-title">Tags</h1>
+                <p class="tag-para" >A tag is a keyword or label that categorizes your question with other, similar questions.
+                    Using the right tags makes it easier for others to find and answer your question.
+                </p>
+
+            </div>
+            <div class="tags-container">
+                <div class="tag-card" th:each="tag : ${alltags}" th:if="${tag.posts.size() > 0}">
+                    <div>
+                        <a th:href="@{/questions/search(q='[' + ${tag.name} + ']')}" class="tag-badge" th:text="${tag.name}">javascript</a>
+                        <p class="tag-description" th:text="${tag.posts.get(0).excerpt.replaceAll('<[^>]*>', '')}">
+                            Description goes here...
+                        </p>
+                    </div>
+
+                    <div class="tag-stats">
+                        <div>
+                            <span th:text="${#numbers.formatInteger(tag.posts.size(), 0, 'COMMA')}">0</span> questions
+                        </div>
+<!--                        <div style="margin-top: 4px; color: #838c95;">-->
+<!--                            <span th:text="${tag.askedToday}">0</span> asked today,-->
+<!--                            <span th:text="${tag.askedThisWeek}">0</span> this week-->
+<!--                        </div>-->
+                    </div>
+                </div>
+            </div>
+        </main>
+        </div>
+    <div th:replace="~{fragments/footer :: mainFooter}"></div>
+</body>
+</html>
