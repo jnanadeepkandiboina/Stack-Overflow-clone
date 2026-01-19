@@ -30,8 +30,6 @@ public class RedisRateLimitService {
 
             return count <= MAX_REQUESTS;
         } catch (RedisConnectionFailureException e) {
-            // Fallback: If Redis is down, allow the request to proceed
-            // Log the error in a real application
             System.err.println("Redis connection failed: " + e.getMessage());
             return true;
         }

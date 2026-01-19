@@ -364,7 +364,7 @@ public class PostServiceImpl implements PostService {
                 int maxLength = Math.max(newTitle.length(), existingTitle.length());
                 double similarity = 1.0 - ((double) distance / maxLength);
 
-                if (similarity > 0.85) {
+                if (similarity > 0.80) {
                     return true;
                 }
             }
@@ -377,7 +377,7 @@ public class PostServiceImpl implements PostService {
             int maxLength = Math.max(newBodyContent.length(), existingBody.length());
             double similarity = 1.0 - ((double) distance / maxLength);
 
-            if (similarity > 0.85) {
+            if (similarity > 0.80) {
                 return true;
             }
         }

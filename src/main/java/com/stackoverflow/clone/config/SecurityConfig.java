@@ -22,13 +22,6 @@ public class SecurityConfig {
     private final LastSeenFilter lastSeenFilter;
     private final QuestionRateLimitFilter questionRateLimitFilter;
 
-    /**
-     * Configures the UserDetailsManager to use JDBC authentication.
-     * It defines the queries to retrieve user details and authorities from the database.
-     *
-     * @param dataSource The data source to connect to the database.
-     * @return A configured JdbcUserDetailsManager.
-     */
     @Bean
     public UserDetailsManager userDetailsManager(DataSource dataSource) {
         JdbcUserDetailsManager jdbcUserDetailsManager = new JdbcUserDetailsManager(dataSource);
@@ -44,15 +37,6 @@ public class SecurityConfig {
         return jdbcUserDetailsManager;
     }
 
-    /**
-     * Configures the security filter chain.
-     * This method defines which requests are public, configures form login, logout,
-     * and adds custom filters for last seen tracking and rate limiting.
-     *
-     * @param http The HttpSecurity object to configure security settings.
-     * @return The built SecurityFilterChain.
-     * @throws Exception If an error occurs during configuration.
-     */
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 

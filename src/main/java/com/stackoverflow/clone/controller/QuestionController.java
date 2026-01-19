@@ -126,17 +126,4 @@ public class QuestionController {
         return "redirect:/post/view/" + id;
     }
 
-//    private void markCommentOwnershipRecursive(CommentDto comment,
-//                                               String loggedInUser) {
-//        boolean isOwner = loggedInUser != null &&
-//                comment.getAuthorEmail().equalsIgnoreCase(loggedInUser);
-//
-//        comment.setCommentOwner(isOwner);
-//
-//        if (comment.getReplies() != null) {
-//            for (CommentDto reply : comment.getReplies()) {
-//                markCommentOwnershipRecursive(reply, loggedInUser);
-//            }
-//        }
-//    }
 }
